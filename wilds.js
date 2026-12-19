@@ -136,7 +136,7 @@ function wildBrain(a,dt){
 // The first fall of restless bones is not the last, unless a heavy blow scatters them.
 function wildFall(a,heavy){
   if(a.kind!=='bones'||a.risen||heavy)return false
-  a.risen=1;a.hp=1;a.down=3.4;a.state='recover';a.timer=3.4;a.swing=0
+  a.risen=1;a.hp=1;a.down=3.4;a.state='recover';a.timer=3.4;if(typeof clearEnemyAttacks==='function')clearEnemyAttacks(a);else a.swing=0
   burst(a,'#e8e2d0');say('The bones stir… finish them while they lie',1.8)
   return true
 }

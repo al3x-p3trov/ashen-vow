@@ -96,7 +96,7 @@ function steleInteraction(){
     if(!read){r.stele.push(s.id);chime(523);tone(330,.5,'sine',660);burst(s,'#ffe2a0');save()}
     dialog('Map fragment · '+halfNames[s.id]+' '+realms[zone][0],
       '<p>'+(read?'The stele has nothing more to tell.':'Old surveyors cut this land into the stone. The '+halfNames[s.id].toLowerCase()+' half of '+realms[zone][0]+' is now inked on your map.')+'</p><p>Flames, wardens and treasure still appear only once you see them.</p>'+(secretRumour()?'<p><i>'+secretRumour()+'</i></p>':''),
-      [['Continue',play],['Map',map]])
+      [['Continue',play],['Old altar',ritualMenu],['Map',map]])
   }}
 }
 function drawSteles(){
@@ -207,7 +207,7 @@ function markAtlas(mark){
   for(const a of xmarks())mark(a,'#d0242a','✕',22)
   const r=atlasRegion()
   r?.pins.forEach((q,n)=>{mark(q,'#5fd9ff','▼',18);mark({x:q.x,y:q.y-55},'#c9f7ff',String(n+1),11)})
-  markSecrets(mark);if(typeof markSites==='function')markSites(mark);if(typeof markTraders==='function')markTraders(mark)
+  markSecrets(mark);if(typeof markSites==='function')markSites(mark);if(typeof markSprings==='function')markSprings(mark);if(typeof markTraders==='function')markTraders(mark)
   if(hasGift(1))for(const a of enemies)if(a.affix&&a.hp>0)mark(a,'#ffd24a','◈',14)
   for(const s of steles)if(charted(s))mark(s,r.stele.includes(s.id)?'#9a8f84':'#ffe2a0','▤',16)
 }

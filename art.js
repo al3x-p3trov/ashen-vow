@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id),canvas=$('view'),screenCtx=canvas.getContext('2d',{alpha:false})
+const $=id=>document.getElementById(id),canvas=typeof document==='undefined'?new OffscreenCanvas(1,1):$('view'),screenCtx=canvas.getContext('2d',{alpha:false})
 let ctx=screenCtx
 function paintInto(context,fn){
   const previous=ctx
@@ -11,7 +11,7 @@ function disk(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fi
 function poly(c,...p){ctx.beginPath();for(let i=0;i<p.length;i+=2)ctx.lineTo(Math.round(p[i]),Math.round(p[i+1]));ctx.closePath();ctx.fillStyle=c;ctx.fill()}
 function glow(x,y,r,c){let g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'transparent');rect(x-r,y-r,2*r,2*r,g)}
 function resize(){H=288;W=Math.round(H*innerWidth/innerHeight);canvas.width=W;canvas.height=H;scene=null;ctx.imageSmoothingEnabled=false}
-resize()
+if(typeof document!=='undefined')resize()
 function landscape(){
 let rand=seed(270),x=W*.72,y=92
 let g=ctx.createLinearGradient(0,0,0,240)

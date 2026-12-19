@@ -116,7 +116,7 @@ function chooseRole(){
 }
 function keepsake(){
   const about=['Spend seeds at flames to carry more flasks or improve healing.','Use ore and runes at a flame to upgrade a weapon.','A small fortune for your first level or forge. Recover it if you fall.','Carry an extra heal from the first minute of your journey.']
-  dialog('A parting gift',creationStep(2)+'<p>'+callings[draft.role][0]+' · Choose one starting item.</p><div id="gifts"></div><p>'+about[draft.gift]+'</p><p>'+(draft.legacy?'Your current gear, world and stats carry over.':'Your journey will start in slot '+draft.slot+'.')+'</p>',[['Back',chooseRole],[draft.legacy?'Take oath':'Begin journey',beginHero]])
+  dialog('A parting gift',creationStep(2)+'<p>'+callings[draft.role][0]+' · Choose one starting item.</p><div id="gifts"></div><p>'+about[draft.gift]+'</p><p>'+(draft.legacy?'Your current gear, world and stats carry over.':'Your journey will start in slot '+draft.slot+'.')+'</p>',[['Back',chooseRole],...difficultyChoice(),[draft.legacy?'Take oath':'Begin journey',beginHero]])
   gifts.forEach((name,i)=>{
     let b=document.createElement('button');b.textContent=name;b.classList.toggle('selected',draft.gift===i)
     b.setAttribute('aria-pressed',String(draft.gift===i))
@@ -127,7 +127,7 @@ function beginHero(){
   if(!draft.legacy){
     if(canSave&&readSlot(draft.slot))return dialog('Slot already in use','<p>Choose an empty slot to create a new hero.</p>',[['Back',draft.cancel]])
     if(!selectSlot(draft.slot,null,draft.cancel))return
-    p=character();drop=null
+    p=character();p.difficulty=draft.difficulty||'normal';drop=null
   }
   prepareHero();prepareCampaign()
   let [n,w,b,s,v,e,a,m]=callings[draft.role]
@@ -146,13 +146,13 @@ function heroSheet(){
   if(p.role===undefined)return createHero(true)
   prepareVows();prepareSpirits()
   const equipped=p.charms.length?p.charms.map(i=>trophyNames[i]).join(', '):'No charms'
-  const vowTitle=p.vow?battleVows[p.vow][0]:arts[p.role][0]
+  const vowTitle=activeSkillName()
   dialog(callings[p.role][0],'<p id="identity"></p><p>Vigor '+p.v+'　Endurance '+p.e+'　Strength '+p.s+'　Mind '+p.m+'</p>'+
     '<p><b>'+vowTitle+'</b> · '+vestments[p.armor||0][0]+' ('+loadName()+') · '+spiritEchoes[p.spirit||0][0]+'</p>'+
     '<p>'+gear()[0]+' +'+p.up[p.weapon]+' ('+affinities[weaponAffinity()][0]+') · '+damage()+' dmg · '+equipped+'</p>'+
     '<p>'+duration(p.seconds)+' played · '+p.defeated+' foes · '+p.deaths+' deaths</p>',
-    [['Charms ('+p.charms.length+'/'+charmSlots()+')',()=>charms()],['Vows',()=>vowsMenu()],['Vestments',()=>armorMenu()],['Spirits & Crowns',()=>spiritsMenu()],['Rebirth',()=>rebirthMenu()],['Records',records],['Back',pause]])
-  $('identity').textContent=p.name+' · Slot '+activeSlot+' · Level '+(1+p.v+p.e+p.s+p.m)
+    [['Charms ('+p.charms.length+'/'+charmSlots()+')',()=>charms()],['Vows',()=>vowsMenu()],['Vestments',()=>armorMenu()],['Spirits & Crowns',()=>spiritsMenu()],['Rebirth',()=>rebirthMenu()],['Records',records],['Titles',titleMenu],['Back',pause]])
+  $('identity').textContent=p.name+' · Slot '+activeSlot+' · Level '+(1+p.v+p.e+p.s+p.m)+heroHonor()
 }
 function records(){
   let count=Object.values(p.trails).filter(r=>r.won).length
@@ -164,29 +164,7 @@ function records(){
     [['Achievements',()=>achievements()],['Back',heroSheet]])
 }
 const charmsList=['+35 health','+25 stamina','+30 focus','12% weapon bonus','18% spell bonus','Fast stamina recovery','Flasks refill focus','10% damage reduction']
-function charms(page=0){
-  prepareVows()
-  let pages=Math.ceil(charmsList.length/5),cap=charmSlots()
-  let selected=p.charms.length?p.charms.map(i=>trophyNames[i]).join(' · '):'No charms equipped'
-  dialog('Charms · '+p.charms.length+'/'+cap+' pouches ('+p.trophies.length+'/'+charmsList.length+')','<p>'+selected+'</p><div id="trinkets"></div>',[
-    ['‹',()=>charms((page+pages-1)%pages)],['Page '+(page+1)+'/'+pages+' ›',()=>charms((page+1)%pages)],['Back',heroSheet]])
-  charmsList.forEach((effect,id)=>{
-    if(Math.floor(id/5)!==page)return
-    let b=document.createElement('button'),own=p.trophies.includes(id),on=hasCharm(id)
-    b.textContent=own?(on?'✦ ':'')+trophyNames[id]+' · '+effect:id<8?'Unknown hunt reward':'Unknown pattern'
-    b.disabled=!own;b.onclick=()=>{
-      if(on)p.charms=p.charms.filter(x=>x!==id)
-      else{
-        if(p.charms.length>=cap)p.charms.shift()
-        p.charms.push(id)
-      }
-      if(p.charms.length)p.charm=p.charms[0];else delete p.charm
-      p.hp=Math.min(p.hp,hp());p.mp=Math.min(p.mp,mp());p.sp=Math.min(p.sp,sp())
-      save();charms(page)
-    }
-    $('trinkets').append(b)
-  })
-}
+function charms(page=0){charmMenu(heroSheet,page)}
 function prepareCampaign(){
   prepareIsles()
   p.seed??=1+Math.floor(Math.random()*2147483645)
@@ -196,23 +174,8 @@ function prepareCampaign(){
   prepareSpirits()
   if(typeof prepareSanctuary==='function')prepareSanctuary()
 }
-function ride(){
-  if(mode!=='play')return
-  if(p.riding){p.riding=false;return}
-  if(p.lock||enemies.some(a=>a.hp>0&&D(a,p)<108&&!inactive(a))){say('Move clear of enemies to ride');return}
-  p.riding=true;say('Riding · Combat dismounts you')
-}
-function mount(a){
-  let x=a.x,y=a.y,d=Math.cos(a.dir)<0?-1:1
-  ctx.save();ctx.translate(x,y);ctx.scale(d,1)
-  shadow(0,1,18)
-  for(let i of [-1,1]){
-    let k=i*(a.moving?Math.sin(time*21)*4:0)
-    poly('#38202b',i*11,-10,i*10+k,1,i*10+k+4,1,i*11+3,-10)
-  }
-  poly('#754533',-14,-14,9,-14,13,-24,23,-19,21,-14,16,-14,13,-6,-12,-6,-15,-11,-22,-3,-19,-14)
-  rect(16,-20,2,2,'#ffec92');rect(-9,-12,16,6,'#ad7546');ctx.restore()
-}
+function ride(){saddleToggle()}
+function mount(a){drawSteed(a)}
 
 // A route is identified by its realm, road and depth. Generate only the active map.
 const roadNames=[
@@ -266,19 +229,22 @@ function routeDetail(i,back,tab){
   dialog(roadNames[zone][i],'<p>'+text+'</p><p>Find the stronghold in the realm and go in. Each depth has its own checkpoint.</p>',[...opts,['Back',()=>routeBoard(back,tab)]])
 }
 function goTrail(i,d){
-  if(!trip())p.returnFire=fire
+  if(!trip()){p.returnFire=fire;p.returnMounted=!!p.riding}
   p.trip={i,d};p.riding=false
   p.trails[trailKey(i,d)]??={...region(),marks:[],weave:(i<2||i>=10)?1:0}
   fire=current().lastFire??0
-  build();refill();play();say(trailTitle()+' · '+trialObjective(),4)
+  build();refill();resumeAtDoor();say(trailTitle()+' · '+trialObjective(),4)
 }
 function leaveTrail(){
-  p.trip=null;fire=p.returnFire||0;build();refill();if(typeof returnToSite==='function')returnToSite();play();say(realms[zone][0])
+  const mounted=p.riding||p.returnMounted===true
+  p.trip=null;fire=p.returnFire||0;build();refill();returnToSite()
+  p.riding=mounted;delete p.returnMounted
+  save();resumeAtDoor();say(realms[zone][0])
 }
 function trailMenu(){
   let {i,d}=trip(),opts=[]
-  if(current().won&&!finalDepth())opts.push(['Descend',()=>goTrail(i,nextFloor(i))])
-  dialog(trailTitle(),'<p>'+trialObjective()+'</p><p>Returning restores flasks and resets ordinary enemies. Completed objectives stay cleared.</p>',[...opts,['Return to realm',leaveTrail],['Resume',play]])
+  if(current().won&&!finalDepth())opts.push(['Descend',walkForward])
+  dialog(trailTitle(),'<p>'+trialObjective()+'</p><p>Returning restores flasks and resets ordinary enemies. Completed objectives stay cleared.</p>',[...opts,['Return to realm',leaveTrail,typeof activeBoss==='function'&&!!activeBoss()],['Resume',play]])
 }
 function rival(i){
   if(i>=8)return islandRival()
@@ -297,7 +263,7 @@ function trialSites(){
   return ids.slice(0,isles()?5:trialType()===2?4:3)
 }
 function trialObjective(){
-  if(current().won)return finalDepth()?'Road cleared · Return via Roads':'Depth cleared · Descend via Roads'
+  if(current().won)return finalDepth()?'Road cleared · Walk through the north gate':'Walk up the north steps'
   if(expedition()&&missionLocked())return missionPrompt()
   if(trialLocked())return ['Defeat the sentinels','Light the beacons in order','Clear the marked rooms','Recover the lost pages'][trialType()]+' · '+current().marks.length+'/'+trialSites().length
   return hasBoss()?'Slay the rival in the north':'Reach the north stair'
@@ -366,14 +332,16 @@ function finishTrial(){
     else {p.ore+=5;desc='Duplicate charm · +5 extra ore'}
   }
   save()
-  dialog(trailTitle(),'<p>'+desc+'</p><p>+'+prize+' runes</p>',[end?['Return to realm',leaveTrail]:['Descend',()=>goTrail(i,nextFloor(i))],['Explore',play]])
+  say('+'+prize+' runes · '+trialObjective(),3)
+  doorMessage(desc)
 }
 function drawTrial(){
+  drawStairs()
   if(expedition())return drawMission()
   trialSites().forEach((i,j)=>{
     if(current().marks.includes(i))return
     let {x,y}=nodes[i];glow(x,y,38,'#ffb83b77')
     label(trialType()===1?String(j+1):'◆',x,y+5,18,'#ffda88')
   })
-  if(!hasBoss()&&!current().won)label('▼ DESCEND',900,212,14)
+
 }

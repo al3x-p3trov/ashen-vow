@@ -261,14 +261,16 @@ function newReserve(id){
 }
 function missionTick(dt){
   const r=current(),m=floorPlan
-  if(r.won)return
-  if(isStory()&&trip().d%3===1&&!p.readings.includes(currentReading())&&D(p,recordSite())<23){
+  // Each chapter's recording lies on its first floor, which is never folded away.
+  // It can still be picked up after the floor is cleared.
+  if(recordFloor()&&!p.readings.includes(currentReading())&&D(p,recordSite())<23){
     let id=currentReading()
     p.readings.push(id);save();tone(620,.45)
     let [title,line]=recordedPage(id)
-    dialog(title,'<p>“'+line+'”</p><p>Added to the field journal.</p>',[['Continue',play]])
+    say(title+' · Added to journal',2.5);doorMessage('“'+line+'”')
     return
   }
+  if(r.won)return
   if(missionLocked()){
     if(r.marks.length>=m.goal){
       if(nearby()>=0){r.delivered=true;say('Delivered · '+trialObjective());tone(720,.55);save()}
@@ -290,6 +292,7 @@ function missionTick(dt){
   }
   if(!missionLocked()&&!hasBoss()&&D(p,nodes[m.arena])<42)finishTrial()
 }
+const recordFloor=()=>isStory()&&trip().d%3===0
 function currentReading(){return readingId(zone,trip().i,chapterNo())}
 function offsetAt(id,dx,dy){return trip()?{x:nodes[id].x+dx,y:nodes[id].y+dy}:spot(nodes[id].x+dx,nodes[id].y+dy)}
 function recordSite(){return offsetAt(floorPlan.leaf,0,-45)}
@@ -334,7 +337,7 @@ function dropForFloor(R){
 }
 function drawMission(){
   const r=current(),m=floorPlan
-  if(isStory()&&trip().d%3===1&&!p.readings.includes(currentReading())){
+  if(recordFloor()&&!p.readings.includes(currentReading())){
     let {x,y}=recordSite()
     glow(x,y,21,'#ffd68872');rect(x-6,y-8,11,15,'#feebbc')
     for(let j=0;j<3;j++)rect(x-4,y-5+j*3,7,1,'#975449')
@@ -350,5 +353,5 @@ function drawMission(){
     label(m.type===11?'Pair '+(1+(j>>1)):String(j+1),x,y+6,15,c)
     if(active&&D(p,nodes[id])<82&&roomHostile(id))label(needsCaptain()?'Defeat captain':'Clear patrol',x,y+radius+13,10)
   }
-  if(!hasBoss()&&!r.won)label('▼ DESCEND',900,212,14)
+
 }

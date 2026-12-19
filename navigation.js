@@ -1,0 +1,197 @@
+// Realm routes are computed only in the current terrain. Borders use the same
+// pass definitions as movement. A local ride follows the last player-made pin.
+let roadPlan=null
+function ridingTarget(){
+  if(!atlasRegion()||!Number.isInteger(p.routeTo)||!realms[p.routeTo])return null
+  if(p.routePin){
+    if(p.routeTo===zone&&current().pins.some(q=>q.x===p.routePin.x&&q.y===p.routePin.y))return p.routePin
+    return null
+  }
+  return p.routeTo===zone?null:realms[p.routeTo]
+}
+function clearRide(){delete p.routeTo;delete p.routePin;roadPlan=null}
+function plotRide(to,pin){
+  clearRide()
+  p.routeTo=to
+  if(pin)p.routePin={x:pin.x,y:pin.y}
+  const route=ridePath()
+  if(!route){clearRide();say('No open route nearby.');play();return}
+  save();play()
+  say('Follow the gold trail · '+(pin?'Beacon':realms[to][0]),2.4)
+}
+function worldMap(){
+  const r=atlasRegion()
+  if(!r)return map()
+  const pin=r.pins.at(-1),active=ridingTarget()
+  const instructions=active?'Riding to '+(p.routePin?'Beacon':realms[p.routeTo][0]):'Choose a realm to mark a riding trail.'
+  dialog('The six realms','<div id="kingdom" style="position:relative;width:100%;height:clamp(157px,49vh,290px)"><canvas id="kingdomArt" width="1160" height="510" style="width:100%;height:100%;image-rendering:auto"></canvas></div><p>'+instructions+'</p>',[
+    ['Resume',play],...(pin?[['Ride to beacon '+r.pins.length,()=>plotRide(zone,pin)]]:[]),
+    ...(active?[['Clear trail',()=>{clearRide();save();worldMap()}]]:[]),['Back',map]])
+  const m=$('kingdomArt').getContext('2d'),R=seed(1742)
+  m.scale(2,2)
+  const centers=realms.map((_,z)=>{const a=realmCell(z);return {x:146+a.x*288,y:43+a.y*84}})
+  m.fillStyle='#13131d';m.fillRect(0,0,580,255)
+  // Scalloped contours and hand-inked landmarks. The overview intentionally
+  // shows only the highway network, never undiscovered sites or flame locations.
+  for(let z=0;z<6;z++){
+    const {x,y}=centers[z],c=realms[z][2]
+    for(let i=0;i<4;i++){
+      m.beginPath()
+      for(let j=0;j<90;j++){
+        const a=j/90*2*Math.PI,t=1+R()*.08-i*.1
+        m.lineTo(x+Math.cos(a)*t*135,y+Math.sin(a)*t*39)
+      }
+      m.closePath();m.strokeStyle=c+'55';m.fillStyle=c+'15';m.fill();m.stroke()
+    }
+    for(let k=0;k<10;k++){
+      const tx=x+(k<5?1:-1)*(85+R()*34),ty=y+R()*26-13
+      m.beginPath()
+      if(z===1)m.arc(tx,ty,5,0,Math.PI)
+      else if(z===4)m.rect(tx-3,ty-6,6,9)
+      else if(z===5)m.arc(tx,ty,1+R()*2,0,2*Math.PI)
+      else{
+        const h=z===2?11:7
+        m.moveTo(tx-5,ty+3);m.lineTo(tx,ty-h);m.lineTo(tx+5,ty+3)
+        if(z===2){m.closePath();m.moveTo(tx,ty+3);m.lineTo(tx,ty+7)}
+        if(z===3){m.lineTo(tx,ty+7);m.closePath()}
+      }
+      m.strokeStyle=c+'c9';m.stroke()
+    }
+  }
+  for(let i=0;i<1800;i++){
+    m.fillStyle=R()<.5?'#fff5b419':'#00000028'
+    m.fillRect(R()*580,R()*255,R()*2,1)
+  }
+  const joins=new Set()
+  for(let z=0;z<6;z++)for(const {to} of realmEdges(z)){
+    if(z>to||joins.has(z*6+to))continue
+    joins.add(z*6+to)
+    let a=centers[z],b=centers[to],x=(a.x+b.x)/2,y=(a.y+b.y)/2
+    m.beginPath();m.moveTo(a.x,a.y);m.bezierCurveTo(x+9,y-12,x-9,y+12,b.x,b.y)
+    m.strokeStyle='#22180e';m.lineWidth=4;m.stroke()
+    m.strokeStyle='#dca969';m.lineWidth=1.5;m.stroke()
+    m.save();m.translate(x,y);m.rotate(Math.PI/4);m.fillStyle='#ffdc8a';m.fillRect(-3,-3,6,6);m.restore()
+  }
+  for(let z=0;z<6;z++){
+    const a=centers[z],b=document.createElement('button'),here=z===zone,c=realms[z][2]
+    b.textContent=(here?'● ':active&&p.routeTo===z?'➤ ':p.regions[z].won?'♛ ':'')+realms[z][0]
+    b.style.cssText='position:absolute;margin:0;transform:translate(-50%,-50%);left:'+a.x/5.8+'%;top:'+a.y/2.55+'%;width:27%;height:24%;min-height:38px;padding:0 2px;color:'+c+';border-color:'+c+';background:'+(here?'#492a1c':'#16121bf5')
+    b.setAttribute('aria-label',(here?'Local map of ':'Ride to ')+realms[z][0])
+    b.onclick=here?map:()=>plotRide(z)
+    $('kingdom').append(b)
+  }
+}
+function onwardPasses(){
+  const end=realmCell(p.routeTo)
+  const distance=z=>Math.abs(end.x-realmCell(z).x)+Math.abs(end.y-realmCell(z).y)
+  return realmEdges(zone).filter(e=>distance(e.to)<distance(zone))
+}
+// Cardinal flood on an 8px lattice with a midpoint check, retrying on the
+// native 4px collision grid if a narrow gap is the only way through. Choose
+// the closest reachable point for a beacon dropped on water or a wall.
+function ridingTrack(goals,step=8){
+  const closed=sealed()
+  const n=size/step,total=n*n
+  const queue=new Int32Array(total),prev=new Int32Array(total)
+  const x=i=>i%n*step+2,y=i=>Math.floor(i/n)*step+2
+  const start=Math.round((p.y-2)/step)*n+Math.round((p.x-2)/step)
+  let head=0,tail=0,best=-1,bestDist=Infinity,target
+  const point=i=>({x:x(i),y:y(i)})
+  queue[tail++]=start;prev[start]=-1
+  search:while(head<tail){
+    const i=queue[head++],u=x(i),v=y(i)
+    for(const goal of goals){
+      const d=(goal.x-u)**2+(goal.y-v)**2
+      if(d<bestDist){bestDist=d;target=goal;best=i}
+      if(d<=(goal.to===undefined?8:16)**2)break search
+    }
+    for(let k=0;k<4;k++){
+      const j=i+(k===0?-1:k===1?1:k===2?-n:n)
+      if(j<0||j>=total||prev[j])continue
+      const a=x(j),b=y(j)
+      if(closed&&b<408&&Math.abs(a-900)<200)continue
+      if(Math.abs(a-u)>step||!free(a,b)||step===8&&!free((a+u)/2,(b+v)/2))continue
+      prev[j]=i+1;queue[tail++]=j
+    }
+  }
+  if(bestDist>28*28&&step===8)return ridingTrack(goals,4)
+  if(best<0||bestDist>50*50&&target.to!==undefined)return null
+  const path=[]
+  for(let i=best;i>=0;i=prev[i]-1)path.push(point(i))
+  path.reverse()
+  if(target.to!==undefined)path.push(target)
+  return {path,target}
+}
+function ridePath(){
+  const target=ridingTarget()
+  if(!target)return null
+  if(roadPlan?.land===nodes&&roadPlan.goal===target&&roadPlan.hero===p){
+    const path=roadPlan.path
+    let best=roadPlan.at,d=D(p,path[best])
+    for(let i=best+1;i<Math.min(path.length,roadPlan.at+14);i++){
+      const next=D(p,path[i]);if(next<d){best=i;d=next}
+    }
+    if(d<40){roadPlan.at=best;return roadPlan}
+  }
+  const track=ridingTrack(p.routePin?[p.routePin]:onwardPasses())
+  if(!track)return null
+  return roadPlan={...track,land:nodes,goal:target,hero:p,at:0}
+}
+function drawRoadAtlas(m){
+  if(!atlasRegion())return
+  const plan=ridePath()
+  m.save()
+  if(plan){
+    m.beginPath();m.moveTo(p.x/5,p.y/5)
+    for(let i=plan.at;i<plan.path.length;i++){
+      const a=plan.path[i];m.lineTo(a.x/5,a.y/5)
+    }
+    m.lineWidth=5;m.strokeStyle='#28160d';m.stroke()
+    m.lineWidth=2.5;m.strokeStyle='#ffdd75';m.setLineDash([6,3]);m.stroke();m.setLineDash([])
+  }
+  for(const a of realmEdges(zone)){
+    const x=a.x/5-a.dx*13,y=a.y/5-a.dy*13
+    m.save();m.translate(x,y);m.rotate(Math.atan2(a.dy,a.dx))
+    m.beginPath();m.moveTo(9,0);m.lineTo(-7,-8);m.lineTo(-4,0);m.lineTo(-7,8);m.closePath()
+    m.lineWidth=3;m.strokeStyle='#27180f';m.stroke();m.fillStyle=realms[a.to][2];m.fill();m.restore()
+  }
+  m.restore()
+}
+function drawRoadGuide(){
+  if(!atlasRegion())return
+  // Painted roadside blades point outward and carry the next realm's colour.
+  for(const a of realmEdges(zone)){
+    const x=a.x-a.dx*102-a.dy*26,y=a.y-a.dy*102+a.dx*26
+    if(Math.abs(x-p.x)>W/2+30||Math.abs(y-p.y)>H/2+42)continue
+    const c=realms[a.to][2]
+    shadow(x,y,9);rect(x-2,y-26,4,26,'#28171a');rect(x-1,y-26,1,25,'#b67c50')
+    rect(x-9,y-26,18,14,'#291c21');rect(x-9,y-26,18,1,c)
+    label(a.dx?(a.dx>0?'→':'←'):(a.dy>0?'↓':'↑'),x,y-15,13,c)
+    if(D(p,{x,y})<152)label(realms[a.to][0],x,y-32,10,c)
+  }
+  if(p.routeTo===undefined)return
+  if(!ridingTarget()){clearRide();return}
+  const plan=ridePath()
+  if(!plan){clearRide();return}
+  const {path,at}=plan
+  if(p.routePin&&D(p,path.at(-1))<22){
+    clearRide();say('You reached the beacon trail’s end');return
+  }
+  // Fade the trail into the distance. A gold arrow cues the next turn even
+  // with the destination far off the current screen.
+  let last=p,guide,dist=0
+  for(let i=at;i<path.length&&dist<210;i++){
+    const a=path[i]
+    if(D(last,a)<15&&i<path.length-1)continue
+    dist+=D(last,a);last=a
+    if(dist>54&&!guide)guide=a
+    if(dist<24)continue
+    disk(a.x,a.y,2.4,'#372113a8')
+    disk(a.x,a.y,1.5,dist<108?'#ffe38b':'#ffd37696')
+  }
+  const t=angle(p,guide||path.at(-1)),x=p.x+58*Math.cos(t),y=p.y+58*Math.sin(t)
+  ctx.save();ctx.translate(x,y);ctx.rotate(t)
+  poly('#432416',10,0,-6,7,-4,0,-6,-7)
+  poly('#ffdc78',8,0,-4,5,-2,0,-4,-5)
+  ctx.restore()
+}

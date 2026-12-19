@@ -55,7 +55,7 @@ function prepareVows(){
 
 function charmSlots(){
   const c=crowns()
-  return c>=3?3:c>=1?2:1
+  return p.ng?5:Math.min(5,2+c)
 }
 
 function hasCharm(id){
@@ -94,7 +94,7 @@ function scalingLabel(w=p.weapon){
 
 function equipWeight(){
   prepareVows()
-  const armW=vestments[p.armor||0][1]
+  const armW=wornStat(1)
   const wepW=Math.max(2,Math.round(gear()[5]/3.5))
   const shdW=[2,6,3][p.shield||0]
   return armW+wepW+shdW
@@ -115,23 +115,25 @@ function loadName(){
 
 function armorPoise(){
   prepareVows()
-  return vestments[p.armor||0][3]+(loadTier()===2?10:0)
+  return wornStat(3)+(loadTier()===2?10:0)
 }
 
 function armorMitigation(){
   prepareVows()
-  let m=vestments[p.armor||0][2]
+  let m=wornStat(2)
   if((p.goldenVow||0)>0)m+=.15
   return Math.min(.55,m)
 }
 
 function activeSkillName(){
   if(!p||p.role===undefined)return 'Class'
+  if(p.weaponArt)return weaponArtName()
   return p.vow?battleVows[p.vow][0]:arts[p.role][0]
 }
 
 function runBattleVow(){
   prepareVows()
+  if(p.weaponArt)return runWeaponArt()
   if(!p.vow)return false
   const id=p.vow
   const targets=enemies.filter(a=>a.hp>0&&!inactive(a)&&D(a,p)<250&&sight(a,p)).sort((a,b)=>D(a,p)-D(b,p))
@@ -206,15 +208,15 @@ function vowsMenu(back=heroSheet,page=0){
   prepareVows()
   const pages=Math.ceil(battleVows.length/4)
   const cur=battleVows[p.vow||0]
-  const labelText=p.vow===0?arts[p.role][0]+' · '+arts[p.role][1]:cur[0]+' · '+cur[1]
+  const labelText=p.weaponArt?activeSkillName():p.vow===0?arts[p.role][0]+' · '+arts[p.role][1]:cur[0]+' · '+cur[1]
   dialog('Battle vows · Skill (B)','<p><b>'+labelText+'</b></p><div id="trinkets"></div>',[
-    ['‹',()=>vowsMenu(back,(page+pages-1)%pages)],['Page '+(page+1)+'/'+pages+' ›',()=>vowsMenu(back,(page+1)%pages)],['Back',back]])
+    ['Weapon art',()=>artsMenu(()=>vowsMenu(back,page))],['‹',()=>vowsMenu(back,(page+pages-1)%pages)],['Page '+(page+1)+'/'+pages+' ›',()=>vowsMenu(back,(page+1)%pages)],['Back',back]])
   battleVows.forEach(([name,desc,req],id)=>{
     if(Math.floor(id/4)!==page)return
     const own=p.vows.includes(id),b=document.createElement('button')
-    b.textContent=own?(p.vow===id?'✦ ':'')+name:'Sealed · '+req+' crowns'
+    b.textContent=own?(!p.weaponArt&&p.vow===id?'✦ ':'')+name:'Sealed · '+req+' crowns'
     b.disabled=!own
-    b.onclick=()=>{p.vow=id;save();vowsMenu(back,page)}
+    b.onclick=()=>{p.weaponArt=false;p.vow=id;save();vowsMenu(back,page)}
     $('trinkets').append(b)
   })
 }
@@ -223,7 +225,9 @@ function armorMenu(back=heroSheet){
   prepareVows()
   const cur=vestments[p.armor||0]
   dialog('Vestments · '+equipWeight()+'/'+maxLoad()+' wt ('+loadName()+')',
-    '<p><b>'+cur[0]+'</b> · '+Math.round(cur[2]*100)+'% guard · '+armorPoise()+' poise · '+cur[4]+'</p><div id="trinkets"></div>',[
+    '<p><b>'+cur[0]+'</b> · '+Math.round(wornStat(2)*100)+'% guard · '+armorPoise()+' poise · '+cur[4]+'</p><div id="trinkets"></div>',[
+    ['Pieces & jewels',()=>pieceMenu(()=>armorMenu(back))],
+    ['Charms',()=>charmMenu(()=>armorMenu(back))],
     ['Cloak dye ›',()=>{p.dye=(p.dye+1)%dyes.length;save();armorMenu(back)}],
     ['Helm style ›',()=>{p.helm=((p.helm||0)+1)%3;save();armorMenu(back)}],
     ['Back',back]])
@@ -231,7 +235,7 @@ function armorMenu(back=heroSheet){
     const own=p.armors.includes(id),b=document.createElement('button')
     b.textContent=own?(p.armor===id?'✦ ':'')+name+' ('+wt+' wt)':'Locked vestment'
     b.disabled=!own
-    b.onclick=()=>{p.armor=id;save();armorMenu(back)}
+    b.onclick=()=>{wearSuit(id);save();armorMenu(back)}
     $('trinkets').append(b)
   })
 }

@@ -1,4 +1,4 @@
-// Open-world realms. The 25 anchor indices keep their old roles (flames, wardens, relic
+﻿// Open-world realms. The 25 anchor indices keep their old roles (flames, wardens, relic
 // chambers, travellers, notes, seeds, the northern arena) so saves and quests still line up.
 // Only their positions and the land between them change. Story roads keep their dungeons.
 let roadLines=[],worldProps=[]
@@ -162,10 +162,10 @@ function buildOverworld(){
   strip(1548,210,64,380);strip(1240,185,340,50)
   if(current().open){strip(192,210,56,380);strip(220,185,340,50)}
   for(const i of current().open?[21,22,23,24]:[21,24])disk(nodes[i].x,nodes[i].y,i===24?178:118)
-  if(typeof carvePasses==='function')carvePasses(strip)
 
   // Rocks, trees, pools and ruins break up the open ground away from roads and anchors.
   const keep=[...nodes.slice(0,20).map(a=>({x:a.x,y:a.y,r:118})),
+    ...riverFords.map(f=>({x:f.x,y:f.y,r:f.r+12})),
     {x:220,y:467,r:50},{x:838,y:434,r:40},{x:956,y:434,r:40},{x:900,y:500,r:80}]
   const samples=roadLines.flat().filter((_,i)=>i%2===0)
   const clear=(x,y,r)=>keep.every(k=>Math.hypot(x-k.x,y-k.y)>k.r+r)&&samples.every(s=>Math.hypot(x-s.x,y-s.y)>s.w+r+16)
@@ -235,6 +235,7 @@ function buildOverworld(){
   prepareAtlas()
   prepareSecrets()
   if(typeof prepareSites==='function')prepareSites()
+  if(typeof carvePasses==='function'){carvePasses();applyPasses()}
   if(typeof prepareTraders==='function')prepareTraders()
   // Runes dropped in the old layout move to the nearest reachable ground.
   if(typeof drop!=='undefined'&&drop&&drop.zone===zone&&!drop.road&&!free(drop.x,drop.y,6))Object.assign(drop,nearFree(drop.x,drop.y))
@@ -242,9 +243,9 @@ function buildOverworld(){
 
 // One river crosses each realm west to east. Roads become bridges, so every road link survives,
 // and nothing is carved near an anchor where loot, foes or travellers stand.
-let riverPts=[],riverMask=null
+let riverPts=[],riverMask=null,riverFords=[]
 function carveRiver(R,fine){
-  riverPts=[];riverMask=new Uint8Array(N*N)
+  riverPts=[];riverMask=new Uint8Array(N*N);riverFords=[]
   const knots=[0,1,2,3,4].map(k=>({x:k*450,y:Math.round(720+R()*820)}))
   const samples=roadLines.flat()
   const near=(x,y,list,pad)=>list.some(a=>Math.hypot(x-a.x,y-a.y)<pad+(a.w||0))
@@ -268,6 +269,22 @@ function carveRiver(R,fine){
         ground[i+j*N]=0;riverMask[i+j*N]=1
       }
   }
+  const RF=seed(3917+zone*149)
+  for(const [x0,x1] of [[340,760],[1040,1460]]){
+    const cands=riverPts.filter(q=>{
+      if(q.x<x0||q.x>x1||q.y<510||q.y>1710)return false
+      const ci=q.x>>2,pad=Math.ceil(q.w)+14,y0=(q.y-pad)>>2,y1=(q.y+pad)>>2
+      return y0>=0&&y1<N&&ground[ci+y0*N]&&ground[ci+y1*N]
+    })
+    if(!cands.length)continue
+    const q=cands[Math.floor(RF()*cands.length)],span=Math.ceil(q.w)+16
+    const f={x:Math.round(q.x),y:Math.round(q.y),r:Math.round(q.w+14)}
+    riverFords.push(f)
+    for(let j=Math.max(0,(f.y-span)>>2);j<=Math.min(N-1,(f.y+span)>>2);j++)
+      for(let i=Math.max(0,(f.x-20)>>2);i<=Math.min(N-1,(f.x+20)>>2);i++){
+        ground[i+j*N]=1;riverMask[i+j*N]=0
+      }
+  }
 }
 function paintRiver(){
   if(!riverMask)return
@@ -276,8 +293,11 @@ function paintRiver(){
   for(const q of riverPts){
     const w=q.w+20
     for(let j=Math.max(0,(q.y-w)>>2);j<=Math.min(N-1,(q.y+w)>>2);j++)
-      for(let i=Math.max(0,(q.x-w)>>2);i<=Math.min(N-1,(q.x+w)>>2);i++)
-        if(q.y>=470&&!ground[i+j*N]&&Math.hypot(i*4+2-q.x,j*4+2-q.y)<w)riverMask[i+j*N]=1
+      for(let i=Math.max(0,(q.x-w)>>2);i<=Math.min(N-1,(q.x+w)>>2);i++){
+        const px=i*4+2,py=j*4+2
+        if(riverFords.some(f=>Math.abs(px-f.x)<=22&&Math.abs(py-f.y)<=f.r+4))continue
+        if(q.y>=470&&!ground[i+j*N]&&Math.hypot(px-q.x,py-q.y)<w)riverMask[i+j*N]=1
+      }
   }
   for(let j=1;j<N-1;j++)for(let i=1;i<N-1;){
     const c=i+j*N
@@ -293,6 +313,16 @@ function paintRiver(){
     if(!riverMask[c])continue
     const o=Math.sin(q.x*.07)*q.w*.4
     rect(q.x-5,q.y+o,10,1,glint+'55')
+  }
+  const RF2=seed(5209+zone*83)
+  for(const f of riverFords){
+    ctx.fillStyle=glint+'2a'
+    ctx.fillRect(f.x-20,f.y-f.r,40,f.r*2)
+    for(let k=0;k<7;k++){
+      const sx=f.x-15+RF2()*30,sy=f.y-f.r+6+RF2()*(f.r*2-12),sr=3+RF2()*3
+      disk(sx,sy,sr,'#4b4540aa');disk(sx-1,sy-1,sr*.6,'#92887d88')
+      rect(sx-sr-2,sy+1,sr*2+4,1,glint+'66')
+    }
   }
 }
 function paintBridges(color){

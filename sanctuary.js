@@ -14,8 +14,8 @@ function prepareSanctuary(){
   p.endings??=[]
 }
 
-function ngHealthMult(){return 1+(p?.ng||0)*.38}
-function ngDamageMult(){return 1+(p?.ng||0)*.22*(p?.night?1.08:1)+(p?.night&&!(p?.ng)?0.08:0)}
+function ngHealthMult(){return (1+(p?.ng||0)*.38)*difficultyHealth()}
+function ngDamageMult(){return (1+(p?.ng||0)*.22*(p?.night?1.08:1)+(p?.night&&!(p?.ng)?0.08:0))*difficultyPower()}
 function ngRuneMult(){return (1+(p?.ng||0)*.85)*(p?.night?1.15:1)}
 
 function buildStealthAndNight(){
@@ -57,7 +57,9 @@ function availableGoldAlly(){
 }
 
 function worldInteraction(){
+  if(inCourt())return null
   if(!p||mode!=='play')return null
+  if(trip()&&!sanctuaryReturn)return stairInteraction()
   if(sanctuaryReturn){
     if(D(p,{x:900,y:640})<46)return {x:900,y:640,prompt:'✦ Leave Sanctuary',act:leaveSanctuaryArena}
     return null
@@ -70,23 +72,24 @@ function worldInteraction(){
       r.shortcut=true;chime(440);burst(northGatePlinth,'#ffd97d');say('Waystone linked to '+fires[0].name,2.4);save()
     }}
     if(r.shortcut&&D(p,northGatePlinth)<26)return {...northGatePlinth,prompt:'✦ Step to '+fires[0].name,act:()=>{
-      Object.assign(p,{x:south.x,y:south.y+16,riding:false});tone(480,.3);burst(p,'#ffd97d');say(fires[0].name,1.2)
+      if(typeof resetLeap==='function')resetLeap();Object.assign(p,{x:south.x,y:south.y+16});tone(480,.3);burst(p,'#ffd97d');say(fires[0].name,1.2)
     }}
     if(r.shortcut&&D(p,south)<26)return {...south,prompt:'✦ Step to north gate',act:()=>{
-      Object.assign(p,{x:northGatePlinth.x,y:northGatePlinth.y+16,riding:false});tone(520,.3);burst(p,'#ffd97d');say('Northern ring approach',1.2)
+      if(typeof resetLeap==='function')resetLeap();Object.assign(p,{x:northGatePlinth.x,y:northGatePlinth.y+16});tone(520,.3);burst(p,'#ffd97d');say('Northern ring approach',1.2)
     }}
     const who=availableGoldAlly()
     if(who>=0&&D(p,goldSignSpot)<28){
       const first=travellers[who][0].split(' ')[0]
       return {...goldSignSpot,prompt:'✦ Summon '+first,act:()=>summonGoldTraveller(who)}
     }
+    return buildAction()||liveAction()
   }
   return null
 }
 
 function summonGoldTraveller(who){
   const [name,tint]=travellers[who]
-  const max=Math.round((560+zone*260)*ngHealthMult())
+  const max=Math.round((560+zone*260)*(1+(p.ng||0)*.38))
   allyUnit={
     id:10+who,name,tint,style:who===0?'guard':who===1?'archer':'knight',
     x:goldSignSpot.x,y:goldSignSpot.y-12,dir:-Math.PI/2,hp:max,max,cd:.25,swing:0,flash:0,moving:false,
@@ -98,6 +101,7 @@ function summonGoldTraveller(who){
 }
 
 function drawWorldFeatures(){
+  if(inCourt())return drawCourt()
   if(sanctuaryReturn){
     glow(900,640,36,'#ffd98288');label('♦ Return',900,644,13,'#ffe9a8')
     if(dummyLog.hits>0&&time<dummyLog.reset){
@@ -178,6 +182,7 @@ function sanctuaryMenu(back=level){
     ['Vows & Vestments',()=>vowsMenu(()=>sanctuaryMenu(back))],
     ['Rebirth ('+p.tears+' tears)',()=>rebirthMenu(()=>sanctuaryMenu(back))]
   ]
+  if(finished()&&!trip()&&!sanctuaryReturn)opts.push(['Court of echoes',courtMenu])
   if(finished())opts.push(['Begin Journey '+(2+(p.ng||0))+' (NG+)',()=>beginNextJourney(()=>sanctuaryMenu(back))])
   opts.push(['Back',back])
   dialog('Sanctuary hold · '+cycleLabel,
@@ -206,7 +211,7 @@ function beginNextJourney(back){
     ['Cancel',back],
     ['Take the New Vow',()=>{
       p.ng=(p.ng||0)+1;p.tears=(p.tears||0)+2
-      p.regions=realms.map(region)
+      clearRide();p.regions=realms.map(region)
       p.trails={};p.echoes=[];p.remembrances=[];p.nightSlain=[]
       p.trip=null;drop=null;allyUnit=null;sanctuaryReturn=null
       enter(0);chime(523)

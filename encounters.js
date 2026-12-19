@@ -70,6 +70,7 @@ function enemyPower(a){
 function tell(x,y,r,delay,power,inner=0){
   if(x<0||y<0||x>=size||y>=size||!walk(x,y))return
   zones.push({x,y,r,t:delay,max:delay,power,inner})
+  if(typeof tagAttack==='function')tagAttack(zones.at(-1))
 }
 function hazardPattern(a,power){
   const t=a.dir,u=Math.cos(t),v=Math.sin(t),d=a.wind
@@ -86,7 +87,7 @@ function hazardPattern(a,power){
       if(a.boss)ring(4,p.x,p.y,63,35,t,.11)
       break
     case 'ember':
-      for(let j=0;j<4;j++)warn(a.x+u*(24+j*32),a.y+v*(24+j*32),24,j*.13)
+      for(let j=0;j<4;j++)warn(a.x+u*(24+j*32),a.y+v*(24+j*32),24,j*.13,liveFire())
       break
     case 'chime':
       warn(a.x,a.y,135,0,1,51)
@@ -151,9 +152,11 @@ function chooseMove(a,d){
   if(a.ward&&a.step%3===2)type=['ember','chime','briar','cross','quake','spiral'][zone]
   if(a.boss&&d>145&&a.phase>=2&&moveBook[type][0]<145)type=a.step%2?'snipe':'fan'
   if(!a.boss&&d>150&&a.state==='chase'&&a.step%3===2&&['duelist','hound','eater','mantis'].includes(a.kind))type='rush'
-  return type
+  return journeyMove(a,type)
 }
 function windUp(a,type,power,r,h,delay){
+  const prevFoe=activeFoe;activeFoe=a
+  try{
   const aim=a.aimAt||p;delete a.aimAt;a.dir=angle(a,aim);a.state='wind';a.type=type;a.step++
   let speed=(a.boss?(a.phase>1?.89:1):1)*(a.rival?.trait==='Frost'?.92:1)*(1-zone*.016)*(1-(a.tier||0)*.035)*(a.affix==='Frenzied'?.78:1)
   a.timer=a.wind=Math.max(.46,delay*speed)
@@ -165,12 +168,15 @@ function windUp(a,type,power,r,h,delay){
   if(typeof aimSpecial==='function')aimSpecial(a,type)
   hazardPattern(a,power);bossHazards(a,power)
   if(D(a,p)<205)tone(a.boss?170:260,.14,'triangle',440)
+  }finally{activeFoe=prevFoe}
 }
 function validLanding(a){
   const point={x:a.toX,y:a.toY}
   return free(point.x,point.y,12)&&free(point.x,point.y,a.boss?11:6)&&sight(p,point)
 }
 function resolveMove(a,power,d){
+  const prevFoe=activeFoe;activeFoe=a
+  try{
   if(typeof specialMove==='function'&&specialMove(a,power))return
   const rage=a.boss&&a.phase>1,type=a.type
   a.state='recover';a.timer=a.rival?.trait==='Vengeful'?.47:a.side?.83-a.phase*.09:rage?.66:a.boss?.97:a.kind==='archer'?1.29:.84
@@ -207,6 +213,7 @@ function resolveMove(a,power,d){
       for(let k=0;k<(type==='rush'?15:5);k++)move(a,Math.cos(a.dir)*6,Math.sin(a.dir)*6)
     }
   }
+  }finally{activeFoe=prevFoe}
 }
 function ai(a,dt,i){
   a.flash-=dt;a.swing-=dt;a.moving=false
@@ -219,10 +226,11 @@ function ai(a,dt,i){
       zones=zones.filter(z=>D(a,z)>290)
       shots=shots.filter(s=>D(a,s)>260)
     }
+    if(a.field)fieldRoam(a,dt)
     return
   }
   if(a.dummy){if(a.frozen>0)a.frozen-=dt;return}
-  if(wildBrain(a,dt))return
+  if(wildBrain(a,dt)||liveBrain(a,dt))return
   if(a.openRiposte>0||a.frozen>0){if(a.frozen>0)a.frozen-=dt;return}
   if(a.shroud>0)a.shroud-=dt
   a.timer-=dt
@@ -233,7 +241,7 @@ function ai(a,dt,i){
   }
   if(a.state==='recover'&&a.timer>0)return
   let leash=D(a,{x:a.hx,y:a.hy})
-  const detect=(a.state==='patrol'?159+zone*3+(a.tier||0)*14:265)*(a.state==='patrol'&&typeof inStealthBrush==='function'&&inStealthBrush()?.44:1)
+  const detect=liveSight()*(a.state==='patrol'?159+zone*3+(a.tier||0)*14:265)*(a.state==='patrol'&&typeof inStealthBrush==='function'&&inStealthBrush()?.44:1)
   let chase=a.boss||d<detect&&leash<320
   const allyNear=allyUnit&&allyUnit.hp>0&&D(a,allyUnit)<detect&&sight(a,allyUnit)
   if(!chase&&allyNear)chase=true

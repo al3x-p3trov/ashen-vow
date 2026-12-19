@@ -10,6 +10,23 @@ function validateJourney(s){
   const numbers=(o,fields)=>fields.split(' ').every(k=>Number.isFinite(o[k])&&Math.abs(o[k])<1e10)
   const position=o=>numbers(o,'x y')&&o.x>=0&&o.y>=0&&o.x<size&&o.y<size
   const h=s.p
+  for(const k of ['headgear','leggear'])if(h[k]!==undefined)check(integer(h[k],vestments.length-1))
+  for(const k of ['ring','amulet'])if(h[k]!==undefined)check(integer(h[k],3))
+  if(h.weaponArt!==undefined)check(typeof h.weaponArt==='boolean')
+  if(h.quick!==undefined)check(h.quick===-1||integer(h.quick,4))
+  if(h.pouch!==undefined)check(list(h.pouch,99)&&h.pouch.length===5)
+  if(h.sightings!==undefined)check(h.sightings&&typeof h.sightings==='object'&&!Array.isArray(h.sightings)&&Object.entries(h.sightings).every(([k,n])=>(k==='boss'||Object.hasOwn(enemyBook,k))&&integer(n)))
+  if(h.homeZone!==undefined||h.homeFire!==undefined)check(integer(h.homeZone,5)&&integer(h.homeFire,2))
+  if(h.routeTo!==undefined)check(integer(h.routeTo,5))
+  if(h.routePin!==undefined)check(position(h.routePin))
+  if(h.difficulty!==undefined)check(['story','normal','hard'].includes(h.difficulty))
+  for(const k of ['courtWon','courtDry'])if(h[k]!==undefined)check(typeof h[k]==='boolean')
+  if(h.titleId!==undefined)check(h.titleId===-1||integer(h.titleId,honors.length-1))
+  if(h.ritual!==undefined){
+    const r=h.ritual
+    check(r&&integer(r.read,63)&&integer(r.solved,63)&&integer(r.boon,2)&&integer(r.curse,2)&&Number.isFinite(r.left)&&r.left>=0&&r.left<=150)
+  }
+  if(h.builds!==undefined)check(h.builds&&['notes','rooms','boxes'].every(k=>integer(h.builds[k],63)))
   if(h.stock!==undefined){
     check(list(h.stock)&&h.stock.length===6&&list(h.made,recipes.length-1)&&list(h.feats,milestones.length-1)&&integer(h.gathered))
   }
@@ -32,8 +49,9 @@ function validateJourney(s){
     check(list(h.allies,17)&&Number.isFinite(h.seconds)&&h.seconds>=0&&integer(h.defeated)&&integer(h.deaths))
   }
   if(h.trails!==undefined){
-    check(integer(h.seed,2147483647)&&list(h.trophies,13)&&(!('charm' in h)||integer(h.charm,13)))
-    if(h.charms!==undefined)check(list(h.charms,13)&&h.charms.length<=3)
+    check(integer(h.seed,2147483647)&&list(h.trophies,25)&&(!('charm' in h)||integer(h.charm,25)))
+    if(h.charms!==undefined)check(list(h.charms,25)&&h.charms.length<=5)
+    if(h.charmRanks!==undefined)check(list(h.charmRanks,2)&&h.charmRanks.length===26)
     if(h.vow!==undefined)check(integer(h.vow,battleVows.length-1)&&list(h.vows,battleVows.length-1))
     if(h.armor!==undefined)check(integer(h.armor,vestments.length-1)&&list(h.armors,vestments.length-1))
     if(h.tears!==undefined)check(integer(h.tears,999))
@@ -66,6 +84,9 @@ function validateJourney(s){
     check(h.trails[s.zone+'-'+h.trip.i+'-'+h.trip.d])
   }
   for(const r of [...h.regions,...Object.values(h.trails||{})]){
+    for(const key of ['fieldWon','fieldHeard'])check(r[key]===undefined||typeof r[key]==='boolean')
+    check(r.tales===undefined||integer(r.tales,15))
+    check(r.tale===undefined||r.tale&&integer(r.tale.kind,3)&&position(r.tale))
     check(r.picked===undefined||list(r.picked,67))
     check(r.lastFire===undefined||integer(r.lastFire,2))
     check(r.layout===undefined||integer(r.layout,1))
@@ -83,6 +104,7 @@ function validateJourney(s){
   check(s.drop===null||position(s.drop)&&integer(s.drop.zone,5)&&integer(s.drop.runes))
   check(Array.isArray(s.enemies)&&s.enemies.length<175)
   for(const a of s.enemies){
+    check(!a.echoCourt)
     check(position(a)&&numbers(a,'hx hy hp max dir timer swing flash frozen step')&&a.max>0)
     check(a.kind==='boss'||Object.hasOwn(enemyBook,a.kind))
     check(['patrol','chase','wind','recover'].includes(a.state))

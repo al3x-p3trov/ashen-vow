@@ -154,8 +154,8 @@ for(let i=0;i<14;i++){let t=(time*24+i*7)%28;rect(x+Math.sin(i*37+t*.2)*6,y-9-t,
 function knight(a,hero){
 let costume=a.preview?draft:p,form=a.rival?.form??zone,b=a.boss,s=b?2.1:a.big?1.32:1
 if(hero&&!a.preview&&p.riding)mount(a)
-ctx.save();ctx.translate(Math.round(a.x),Math.round(a.y)-(hero&&!a.preview&&p.riding?11:0))
-shadow(0,0,11*s)
+ctx.save();ctx.translate(Math.round(a.x),Math.round(a.y)-(hero&&!a.preview&&p.riding?saddleLift():0))
+if(!hero||!p?.riding||a.preview)shadow(0,0,11*s)
 ctx.scale(Math.cos(a.dir)<0?-s:s,s)
 if(a.roll>0) {ctx.translate(0,-10);ctx.rotate(-Math.PI*2*a.roll/rollTime);ctx.translate(0,10)}
 if(!hero&&a.openRiposte>0){ctx.translate(0,3);ctx.rotate(.32)}
@@ -186,7 +186,7 @@ poly('#d5ccab',8,-11,13,-4,14,-12)
 poly(c,-15,-14,5,-12,13,-21,16,-10,8,-6,5,-1,3,-7,-7,-7,-12,0,-12,-9,-20,-17)
 rect(10,-14,3,2,'#ff4537');ctx.restore();return
 }
-let step=a.moving?Math.sin(time*16)*2:0
+let step=a.moving&&!(hero&&p?.riding)?Math.sin(time*16)*2:0
 let dark='#11111d',metal=a.flash>0?'#fff':hero?'#c2bbb1':b?accent:a.big?'#ac8c75':'#938893',shade=hero?'#535766':'#4a3848',cape=hero?(dyes[costume.dye]||'#bd3429'):b?['#6c1533','#206680','','#654682','#77411e','#8b1238'][form]:'#342136'
 const sk=!hero&&!b&&typeof skinColors==='function'?skinColors(a):null
 if(sk){metal=sk.metal;shade=sk.shade;cape=sk.cape}

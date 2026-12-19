@@ -81,8 +81,8 @@ function traderMenu(t,page=0){
     p.runes-=price;give();if(key)p.bought.push(key);tone(660,.3);save();traderMenu(t,page)
   },p.runes<price])
   if(pages>1)opts.push(['More · '+(page+1)+'/'+pages,()=>traderMenu(t,(page+1)%pages)])
-  opts.push(['Sell goods',()=>sellMenu(t)],['Leave',play])
-  dialog(book.name,'<p>“'+book.line+'”</p><p>◆ '+p.runes+' runes</p>',opts)
+  opts.push(['Charms',()=>charmTrader(()=>traderMenu(t,page))],['Sell goods',()=>sellMenu(t)],['Leave',play])
+  dialog(book.name,'<p>“'+book.line+'”</p><p>◆ '+p.runes+' runes</p>'+fieldRumour(),opts)
 }
 function sellMenu(t){
   prepareGoods()

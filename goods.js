@@ -48,7 +48,7 @@ const kitCost=(g,pt)=>[...g.map((v,k)=>v?goodNames[k]+' '+p.goods[k]+'/'+v:''),.
 function fieldKit(back=()=>workshop()){
   prepareGoods();prepareSpoils();prepareVows()
   const inv=goodNames.map((n,k)=>n+' '+p.goods[k]).join('　')
-  dialog('Field kit','<p class="stock">'+inv+'</p><p>Common goods come from almost every foe. Traders sell more.</p><div id="kit"></div>',[['Back',back]])
+  dialog('Field kit','<p class="stock">'+inv+'</p><p>Common goods come from almost every foe. Traders sell more.</p><div id="kit"></div>',[['Charms',()=>charmCraft(()=>fieldKit(back))],['Back',back]])
   kitRecipes.forEach(([n],i)=>{
     const b=document.createElement('button'),done=kitOwned(i)
     b.textContent=(done?'✓ ':canKit(i)?'✦ ':'')+n;b.className=done?'made':canKit(i)?'possible':''

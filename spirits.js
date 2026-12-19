@@ -84,6 +84,7 @@ function spellDesc(id=p.spell){
 }
 
 function cycleAttuned(){
+  if(quickLabel()){p.quick=-1;save();say('Magic · '+spells[p.spell]);return}
   prepareSpirits()
   const pool=p.attuned.filter(id=>p.owned[2].includes(id))
   if(pool.length<2){
@@ -98,6 +99,7 @@ function cycleAttuned(){
 }
 
 function toggleAttuned(id){
+  p.quick=-1
   prepareSpirits()
   if(!p.owned[2].includes(id))return
   p.spell=id
@@ -227,9 +229,9 @@ function canSummonEcho(){
   return enemies.some(a=>a.hp>0&&(a.boss||a.ward)&&D(p,a)<360&&(!a.boss||p.y<455))
 }
 
-function summonSpiritEcho(){
+function summonSpiritEcho(atDoor=false){
   prepareSpirits()
-  if(!canSummonEcho())return false
+  if(!canSummonEcho()&&!(atDoor===true&&!p.echoUsed&&!allyUnit))return false
   const id=p.spirit||0,[name,fCost,baseHp,style]=spiritEchoes[id]
   if(style==='mimic'){
     const hpCost=Math.ceil(hp()*.25)

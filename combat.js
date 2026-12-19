@@ -60,10 +60,10 @@ function damage(w=p.weapon){
   if(p.role===6&&p.hp<hp()/2)scale*=1.30
   if(p.role===2&&bow(w))scale*=1.22
   if(hasCharm(11)&&p.hp>=hp())scale*=1.2
-  return Math.round(weapons[w][1]*scale)
+  return Math.round(weapons[w][1]*scale*buildBonus(w)*charmBuff("weapon"))
 }
 function spellPower(){
-  return (33+effective(p.m,24)*1.50)*(1+.036*(p.up[p.weapon]||0))*(crafted(4)?1.12:1)*(relic(3)?1.18:1)*(hasCharm(4)?1.18:1)*((p.goldenVow||0)>0?1.18:1)*((p.vialShroud||0)>0?1.18:1)
+  return charmBuff("spell")*(33+effective(p.m,24)*1.50)*(1+.036*(p.up[p.weapon]||0))*(crafted(4)?1.12:1)*(relic(3)?1.18:1)*(hasCharm(4)?1.18:1)*((p.goldenVow||0)>0?1.18:1)*((p.vialShroud||0)>0?1.18:1)
 }
 function aimRange(id){
   if(id==='cast')return 235
@@ -84,6 +84,18 @@ const frostWeapons=new Set([17,19])
 const fireWeapons=new Set([4,11,12])
 const poisonWeapons=new Set([7,16])
 
+const attackOwner=new WeakMap()
+let activeFoe=null
+function tagAttack(obj,foe=activeFoe){if(obj&&foe)attackOwner.set(obj,foe);return obj}
+function clearEnemyAttacks(a){
+  if(!a)return
+  a.swing=0;a.combo=0
+  delete a.type;delete a.toX;delete a.toY
+  if(a.state==='wind')a.state='recover'
+  shots=shots.filter(s=>s.ally||attackOwner.get(s)!==a)
+  zones=zones.filter(z=>z.friendly||attackOwner.get(z)!==a)
+}
+
 function stanceMax(a){
   return a.boss?205+zone*36+(a.stanceBreaks||0)*45:a.ward?112+zone*14:a.big?82+zone*10:52+zone*6
 }
@@ -95,7 +107,7 @@ function addStance(a,pts){
   if(a.poise<stanceMax(a))return false
   a.poise=0;a.stanceBreaks=(a.stanceBreaks||0)+1
   a.openRiposte=a.boss?2.15:2.6
-  a.state='recover';a.timer=Math.max(a.timer||0,a.openRiposte);a.swing=0
+  a.state='recover';a.timer=Math.max(a.timer||0,a.openRiposte);clearEnemyAttacks(a)
   chime(196);burst(a,'#ffe074');say('Stance broken · Tap Light to riposte',1.5)
   return true
 }
@@ -172,11 +184,13 @@ function weaponStatus(a,w,heavy,charged){
 
 function stagger(a){
   if(a.boss||a.ward||a.openRiposte>0||a.braced>0||a.state==='wind'&&a.timer<.18)return
-  a.state='recover';a.timer=a.big?.30:.47;a.braced=a.big?2.45:1.55
+  a.state='recover';a.timer=a.big?.30:.47;a.braced=a.big?2.45:1.55;clearEnemyAttacks(a)
 }
 function chill(a,seconds){
   if(a.thaw>0||inactive(a)||a.shroud>0)return
   a.frozen=seconds
+  if(a.state==='wind')a.timer=Math.max(a.timer||0,seconds)
+  clearEnemyAttacks(a)
   a.thaw=seconds+(a.boss?4.5:2.5)
 }
 function volley(dir,count,spread,power,speed,home=0,style=''){
@@ -224,7 +238,7 @@ function strike(heavy,meta={}){
   }
   if(bow(w)){
     let triple=heavy&&w===6
-    volley(p.dir,triple?3:1,.21,power*(heavy?(triple?1.35:1.96)*(charged?1.42:counter?1.28:1):rolling?1.22:1),charged?340:299,0,(w===21&&heavy||charged)?'pierce':'')
+    volley(p.dir,triple?3:1,.21,power*(heavy?(triple?1.35:1.96)*(charged?1.42:counter?1.28:1):rolling?1.22:1)*(mounted?(heavy?1.35:1.24):1),charged?340:299,0,(w===21&&heavy||charged)?'pierce':'')
     return
   }
   if(heavy&&!counter){
@@ -290,6 +304,7 @@ function advanceShot(s,i,dt){
     const bf=s.blackflame?Math.min(260,Math.round(a.max*.028)):0
     hurt(a,s.power*(repeat?s.returning?.57:.19:1)*(block?.67:1)+bf,s.style==='pierce'||!!s.blackflame,true,s.style==='pierce'?24:repeat?3:10)
   }else{
+    if(typeof nearGrace==='function'&&nearGrace(p,82)&&nearGrace(s,86)){burst(s,'#ffd978');return true}
     if(D(s,p)<12){shots.splice(i,1);hit(s.power)}
     else if(allyUnit&&allyUnit.hp>0&&D(s,allyUnit)<14){
       shots.splice(i,1)
@@ -310,14 +325,17 @@ function projectiles(dt){
     z.t-=dt
     if(z.t<=0){
       zones.splice(i,1)
-      if(!z.friendly&&D(p,z)<z.r&&D(p,z)>=(z.inner||0)&&sight(z,p))hit(z.power)
+      if(!z.friendly&&D(p,z)<z.r&&D(p,z)>=(z.inner||0)&&sight(z,p)){
+        if(typeof nearGrace==='function'&&nearGrace(p,82)&&nearGrace(z,96))burst(p,'#ffd978')
+        else hit(z.power)
+      }
       if(!z.friendly&&allyUnit&&allyUnit.hp>0&&D(allyUnit,z)<z.r&&D(allyUnit,z)>=(z.inner||0)){
         const dmg=Math.max(6,Math.round(z.power*(allyUnit.taunt?.52:.72)))
         allyUnit.hp-=dmg;allyUnit.flash=.14;burst(allyUnit,'#88e8ff')
       }
       if(z.burn)for(let a of enemies){
         if(mode!=='play')break
-        if(a.hp>0&&D(a,z)<z.r&&sight(z,a))hurt(a,z.burn)
+        if(a.hp>0&&D(a,z)<z.r&&sight(z,a))hurt(a,z.burn*liveFire())
       }
     }
     if(mode!=='play')return

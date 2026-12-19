@@ -164,7 +164,8 @@ function brassBox(x,y){
 function gather(){
   for(let i=cachesOnGround.length-1;i>=0;i--){
     let a=cachesOnGround[i]
-    if(Math.abs(p.x-a.x)>20||D(p,a)>19)continue
+    const reach=p.riding?29:19
+    if(Math.abs(p.x-a.x)>reach+1||D(p,a)>reach)continue
     cachesOnGround.splice(i,1)
     if(a.id>=0)current().picked.push(a.id)
     p.stock[a.mat]+=a.qty;p.gathered+=a.qty
@@ -256,6 +257,7 @@ function seventhVoice(a,power){
   for(let i=0;i<n;i++){
     let t=i*2*Math.PI/n+a.step*.6,r=55+12*a.phase,delay=a.wind+.32+i*.065
     zones.push({x:p.x+r*Math.cos(t),y:p.y+r*Math.sin(t),r:26,t:delay,max:delay,power:power*.75})
+    if(typeof tagAttack==='function')tagAttack(zones.at(-1),a)
   }
 }
 function islandArt(){

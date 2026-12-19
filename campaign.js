@@ -49,13 +49,13 @@ function classArt(){
   }
 }
 let draft
-function createHero(legacy=false){
-  draft={name:'',role:0,dye:0,helm:0,gift:0,legacy}
+function createHero(legacy=false,slot=activeSlot,cancel=()=>show('home')){
+  draft={name:'',role:0,dye:0,helm:0,gift:0,legacy,slot,cancel}
   appearance()
 }
 function appearance(){
   dialog('Create your exile','<div class="tailor"><canvas id="portrait" width="72" height="64"></canvas><div><input id="heroName" maxlength="18" placeholder="Name your exile" aria-label="Hero name"><br><button id="cloak">Cloak ›</button><button id="helm">Helm ›</button></div></div>',[
-    ['Cancel',draft.legacy?pause:()=>show('home')],['Choose class',chooseRole]])
+    ['Cancel',draft.legacy?pause:draft.cancel],['Choose class',chooseRole]])
   let input=$('heroName');input.value=draft.name
   input.oninput=()=>draft.name=input.value
   $('cloak').onclick=()=>{draft.dye=(draft.dye+1)%dyes.length;portrait()}
@@ -77,14 +77,18 @@ function chooseRole(){
   })
 }
 function keepsake(){
-  dialog('A parting gift','<p>'+callings[draft.role][0]+' · Choose one starting item.</p><div id="gifts"></div><p>'+(draft.legacy?'Your current gear, world and stats carry over.':saved?'Starting replaces the current save. Export it first to keep a copy.':'Your roads and rivals will be rolled when you begin.')+'</p>',[['Back',chooseRole],[draft.legacy?'Take oath':'Begin journey',beginHero]])
+  dialog('A parting gift','<p>'+callings[draft.role][0]+' · Choose one starting item.</p><div id="gifts"></div><p>'+(draft.legacy?'Your current gear, world and stats carry over.':'Your journey will start in slot '+draft.slot+'.')+'</p>',[['Back',chooseRole],[draft.legacy?'Take oath':'Begin journey',beginHero]])
   gifts.forEach((name,i)=>{
     let b=document.createElement('button');b.textContent=name;b.classList.toggle('selected',draft.gift===i)
     b.onclick=()=>{draft.gift=i;keepsake()};$('gifts').append(b)
   })
 }
 function beginHero(){
-  if(!draft.legacy){p=character();drop=null}
+  if(!draft.legacy){
+    if(canSave&&readSlot(draft.slot))return dialog('Slot already in use','<p>Choose an empty slot to create a new hero.</p>',[['Back',draft.cancel]])
+    if(!selectSlot(draft.slot,null,draft.cancel))return
+    p=character();drop=null
+  }
   prepareHero();prepareCampaign()
   let [n,w,b,s,v,e,a,m]=callings[draft.role]
   Object.assign(p,{role:draft.role,dye:draft.dye,helm:draft.helm,name:draft.name.trim()||'Exile',weapon:w,shield:b,spell:s})

@@ -1,4 +1,4 @@
-const version='ashen-vow-crownbound-1',base=self.registration.scope,cacheName=base+version
+const version='ashen-vow-crownbound-2',base=self.registration.scope,cacheName=base+version
 const assets=['./','index.html','game.js','saves.js','campaign.js','world.js','roads.js','art.js','manifest.json','icon.png','icon512.png']
 self.addEventListener('install',e=>e.waitUntil((async()=>{
 const cache=await caches.open(cacheName)

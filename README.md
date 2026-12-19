@@ -1,6 +1,19 @@
 # Ashen Vow — Crownbound
 
-A single-player, top-down action RPG. All game art is drawn in Canvas and all sound is synthesized with Web Audio. No package install, build tools, accounts or external services are needed to play.
+**[Play Ashen Vow on GitHub Pages](https://al3x-p3trov.github.io/ashen-vow/)**
+
+Explore six realms in a single-player action RPG built for landscape phones and desktop browsers. Choose from eight classes, hunt randomized rivals and uncover hidden roads. The game runs offline after the first load. Canvas draws the world and Web Audio generates the sounds.
+
+## Character slots
+
+Keep up to **eight characters** on the same device. Each slot has its own class, world layout, inventory, checkpoints and story progress. Existing players will find their original hero in **slot 1**.
+
+- **Create** — Open **Saves** on the title screen or in Pause. Select an empty slot and choose **Create hero**.
+- **Switch** — Open **Saves**, select a character and tap **Play hero**. The game saves the current character before switching. **Continue** resumes your last active slot.
+- **Back up** — Select a character and choose **Export Save**. Each file contains one hero. To bring a hero from a different device without replacing anyone, import into an empty slot.
+- **Recover** — **Clear slot** requires confirmation. Select the same slot and choose **Restore previous** to recover its last cleared or replaced character. Each slot keeps one recovery copy.
+
+Slots are local to the browser or installed web app. Switching on the same device works offline without file transfers. Clearing website data removes local slots and recovery copies.
 
 ## Hosting
 
@@ -10,7 +23,7 @@ Opening index.html directly can preview the game. Service workers need HTTPS or 
 
 ## Before your flight
 
-1. While online open the published HTTPS address in Safari. Use Share → Add to Home Screen. Enable Open as Web App if offered.
+1. While online, open [Ashen Vow](https://al3x-p3trov.github.io/ashen-vow/) in Safari. Use Share → Add to Home Screen. Enable Open as Web App if offered.
 2. Launch from the new icon while still online. Rotate to landscape and wait for **Offline ready**. Start your game here. Treat the Home Screen installation and Safari tab as separate saves.
 3. Pause, return to the title, close the app, enable Airplane Mode and turn Wi-Fi off. Reopen from the icon and verify Continue works before leaving coverage.
 4. Keep that installation and its website data. The save and game cache are local. Clearing data, removing the app or device storage eviction can lose progress or require an online reload. No cloud backup.
@@ -40,11 +53,11 @@ Roll when the melee warning turns white. A roll can cancel an attack and protect
 | Gear / map | I / M |
 | Pause / back | Esc |
 
-The original save is kept under its own storage key. On the first Continue, the new campaign imports your stats, carried runes and dropped runes. It starts at the entrance of the Ashlands or the Drowned Abbey if the original Regent was defeated. Previous positions and common enemy states reset to fit the new maps. The new campaign has one save slot.
+The original save is kept under its own storage key. On the first Continue, the new campaign imports your stats, carried runes and dropped runes. It starts at the entrance of the Ashlands or the Drowned Abbey if the original Regent was defeated. Previous positions and common enemy states reset to fit the new maps. This migration applies to the earliest version of the game.
 
 ## Crownbound
 
-Choose a name, cloak, helmet, class and starting gift. Returning heroes can choose a class once from **Pause → Hero**. This adds equipment and stats to your existing save. Export a copy before creating a different hero.
+Choose a name, cloak, helmet, class and starting gift. Returning heroes can choose a class once from **Pause → Hero**. This adds equipment and stats to your existing save. Choose an empty slot to try a different hero.
 
 Visit **Pause → Roads** or use the map or flame menu. Each realm has two three-depth story roads and six two-depth optional hunts. Follow numbered markers to defeat sentinels, clear rooms, find pages or light beacons in order. When all objectives are complete, head north. Return through Roads to leave early. Marked objectives persist. Fallen runes remain on the depth where you died.
 
@@ -60,10 +73,10 @@ Six Crowns saves on this same device and origin upgrade automatically. Look for 
 
 ## Transfer a journey
 
-1. Open **Saves** on the title screen or in Pause. Choose **Export Save** to download a dated JSON file. On supported phones, **Share / Save to Files** opens the system share sheet.
+1. Open **Saves** on the title screen or in Pause. Select the hero and choose **Export Save** to download a dated JSON file. On supported phones, **Share / Save to Files** opens the system share sheet.
 2. Move the file to the other device. For offline use, keep a downloaded copy in local storage.
-3. Open the game on that device. On iPhone, launch it from the Home Screen icon. Choose **Saves → Import Save**, select the file and check the realm, level, runes and crowns before confirming.
-4. Choose **Continue** to resume. **Restore previous** can undo the most recent replacement on this device.
+3. Open the game on that device. On iPhone, launch it from the Home Screen icon. Choose **Saves → destination slot → Import Save**, select the file and check the realm, level, runes and crowns before confirming.
+4. Choose **Continue** to resume. **Restore previous** can undo the most recent replacement in that slot.
 
 Transfers are manual. Saves do not merge. Export again from the device you last played on before switching back. Keep a separate file as a backup because clearing site data also deletes the local recovery copy.
 

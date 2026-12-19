@@ -1,10 +1,23 @@
 const key='ashen-vow-crowns',D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)
 let p,enemies,drop,fire,mode='home',saved,silent=false,audio,notice='',expiry=0,fx=[],keys={},joy=null,dx=0,dy=0,saveTimer=0,canSave=true
-try{saved=JSON.parse(localStorage.getItem(key)||localStorage.getItem("ashen-vow-1"));silent=localStorage.getItem('av-muted')==='1'}catch{canSave=false}
+// Slot one keeps the original storage key so upgrades need no copy or rewrite.
+const slotCount=8,activeKey=key+'-active'
+const slotKey=n=>n===1?key:key+'-slot-'+n
+let activeSlot=1
+function readSlot(n){
+  const raw=localStorage.getItem(slotKey(n))
+  return JSON.parse(raw??(n===1?localStorage.getItem('ashen-vow-1'):null))
+}
+try{
+  const n=Number(localStorage.getItem(activeKey))
+  if(Number.isInteger(n)&&n>=1&&n<=slotCount)activeSlot=n
+  saved=readSlot(activeSlot)
+  silent=localStorage.getItem('av-muted')==='1'
+}catch{canSave=false}
 function save(){
 if(!p)return
 saved={p,enemies,drop,fire,zone,shots,zones}
-try{localStorage.setItem(key,JSON.stringify(saved))}catch{canSave=false}
+try{localStorage.setItem(slotKey(activeSlot),JSON.stringify(saved));canSave=true}catch{canSave=false}
 }
 function tone(hz,len=.16,type='sine',end=hz*.45){
 if(silent)return
@@ -27,6 +40,7 @@ mode=next;clearInput()
 for(let id of ['home','status','sound','saves'])$(id).hidden=next!=='home'
 $('controls').hidden=next!=='play';$('modal').hidden=['home','play'].includes(next)
 $('start').textContent=saved?'Continue':'Begin Journey'
+$('saves').textContent='Saves · '+activeSlot
 }
 function dialog(title,html,options){
 show('menu')
@@ -60,7 +74,7 @@ dialog(name,'<p>'+a+'</p><p>'+b+'</p>',[['Back',back],['Next · '+(page+1)+'/3',
 $('guide').onclick=()=>guide(()=>show('home'))
 function pause(){
 save()
-dialog(realms[zone][0]+' · '+(zone+1)+'/6','<p>'+objective()+'</p><p>'+(canSave?'Progress saved on this device':'Storage unavailable · progress may be lost')+'</p>',[['Resume',play],['Roads',()=>routeBoard()],['Hero',heroSheet],['Map',map],['Gear',()=>bag(false)],['Journal',()=>journal()],['Relics',collection],['Saves',()=>saveMenu(pause)],['Guide',()=>guide(pause)],['Title',home],['New game',()=>dialog('Start again?','<p>This replaces your saved journey.</p>',[['Cancel',pause],['Create hero',()=>createHero()]])]])
+dialog(realms[zone][0]+' · '+(zone+1)+'/6','<p>'+objective()+'</p><p>'+(canSave?'Progress saved on this device':'Storage unavailable · progress may be lost')+'</p>',[['Resume',play],['Roads',()=>routeBoard()],['Hero',heroSheet],['Map',map],['Gear',()=>bag(false)],['Journal',()=>journal()],['Relics',collection],['Saves',()=>saveMenu(pause)],['Guide',()=>guide(pause)],['Title',home]])
 }
 $('pause').onclick=pause
 function objective(){if(trip())return trialObjective();if(!current().won&&!storyReady())return "Story roads · "+(+cleared(0)+ +cleared(1))+"/2 · "+current().seals.length+"/2 wardens";if(echoesMissing()&&current().seals.length===2)return 'Find the instruments · Journal';return current().won?zone===5?'The six crowns are yours':'Travel onward at any flame':sealed()?'Wardens defeated · '+current().seals.length+'/2':'Defeat '+realms[zone][1]+' in the north'}

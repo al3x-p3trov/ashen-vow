@@ -72,6 +72,14 @@ article button{padding:0 10px}
 #classes,#gifts{display:grid;grid-template-columns:repeat(4,1fr)}
 .selected{background:#793124;border-color:#ffc676}
 @media(max-height:360px){article button{min-height:34px}#classes button,#gifts button{padding:0 2px}}
+#slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:5px}
+#slots button{text-align:left;overflow:hidden;padding:4px 10px;min-height:clamp(42px,13vh,68px);border-radius:5px}
+#slots strong,#slots small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#slots strong{font-size:clamp(13px,3.8vh,17px)}
+#slots small{color:#d9bd9a;font:clamp(10px,3vh,13px) system-ui;margin-top:1px}
+#slots .current{border-color:#f8bc6f;background:#612821}
+#slots .empty{color:#cfb996;border-style:dashed}
+#slotName{overflow-wrap:anywhere}
 </style></head>
 <body><canvas id="view"></canvas><div id="ui">
 <section id="home"><h1>ASHEN<span>VOW</span></h1><div class="rule">CROWNBOUND</div><button id="start">Begin Journey</button><button id="guide">How to play</button></section>

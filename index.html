@@ -63,14 +63,16 @@ article button{padding:0 10px}
 #guard.pressed{border-color:#85ecff}
 @media(max-height:360px){#chart{width:48vh;height:48vh}.atlas p{line-height:1.15}}
 @media(max-height:420px){article{padding:7px}article button{min-height:39px;margin:2px;padding:0 8px}article p{font-size:13px;margin:5px}}
+#saves{position:absolute;right:56px;top:0;height:46px;padding:0 16px;border-radius:24px}
 </style></head>
 <body><canvas id="view"></canvas><div id="ui">
 <section id="home"><h1>ASHEN<span>VOW</span></h1><div class="rule">THE LOST ROADS</div><button id="start">Begin Journey</button><button id="guide">How to play</button></section>
-<div id="status">Preparing offline</div><button id="sound" class="round" aria-label="Toggle sound"></button>
+<div id="status">Preparing offline</div><button id="saves">Saves</button><button id="sound" class="round" aria-label="Toggle sound"></button>
+<input hidden type="file" id="saveFile" accept=".json,application/json">
 <div id="controls" hidden><div id="pad"><div id="stick"></div></div><button id="pause" class="round" aria-label="Pause">❚❚</button>
 <button id="bag">Gear</button><button id="atlas">Map</button><button id="rest">✦ Rest</button></div><div id="modal" hidden><article id="card"></article></div>
 <div id="rotate"><div><h2>ASHEN VOW</h2>Turn your phone sideways to play</div></div></div>
-<script src="art.js"></script><script src="world.js"></script><script src="roads.js"></script><script src="game.js"></script></body></html>
+<script src="art.js"></script><script src="world.js"></script><script src="roads.js"></script><script src="game.js"></script><script src="saves.js"></script></body></html>
 
 
 

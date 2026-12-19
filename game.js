@@ -24,7 +24,7 @@ $('sound').onclick=()=>{silent=!silent;speaker();tone(500);try{localStorage.setI
 function clearInput(){held=false;keys={};dx=dy=0;joy=null;$('stick').style.transform='none';document.querySelectorAll('.pressed').forEach(el=>el.classList.remove('pressed'))}
 function show(next){
 mode=next;clearInput()
-for(let id of ['home','status','sound'])$(id).hidden=next!=='home'
+for(let id of ['home','status','sound','saves'])$(id).hidden=next!=='home'
 $('controls').hidden=next!=='play';$('modal').hidden=['home','play'].includes(next)
 $('start').textContent=saved?'Continue':'Begin Journey'
 }
@@ -60,7 +60,7 @@ dialog(name,'<p>'+a+'</p><p>'+b+'</p>',[['Back',back],['Next · '+(page+1)+'/3',
 $('guide').onclick=()=>guide(()=>show('home'))
 function pause(){
 save()
-dialog(realms[zone][0]+' · '+(zone+1)+'/6','<p>'+objective()+'</p><p>'+(canSave?'Progress saved on this device':'Storage unavailable · progress may be lost')+'</p>',[['Resume',play],['Map',map],['Gear',()=>bag(false)],['Journal',()=>journal()],['Relics',collection],['Guide',()=>guide(pause)],['Title',home],['New game',()=>dialog('Start again?','<p>This replaces your saved journey.</p>',[['Cancel',pause],['Start over',fresh]])]])
+dialog(realms[zone][0]+' · '+(zone+1)+'/6','<p>'+objective()+'</p><p>'+(canSave?'Progress saved on this device':'Storage unavailable · progress may be lost')+'</p>',[['Resume',play],['Map',map],['Gear',()=>bag(false)],['Journal',()=>journal()],['Relics',collection],['Saves',()=>saveMenu(pause)],['Guide',()=>guide(pause)],['Title',home],['New game',()=>dialog('Start again?','<p>This replaces your saved journey.</p>',[['Cancel',pause],['Start over',fresh]])]])
 }
 $('pause').onclick=pause
 function objective(){if(echoesMissing()&&current().seals.length===2)return 'Find the instruments · Journal';return current().won?zone===5?'The six crowns are yours':'Travel onward at any flame':sealed()?'Wardens defeated · '+current().seals.length+'/2':'Defeat '+realms[zone][1]+' in the north'}
@@ -548,15 +548,3 @@ reg.active.postMessage('check',[ch.port2])
 }catch{$('status').textContent='Offline setup unavailable'}
 }
 offline()
-
-
-
-
-
-
-
-
-
-
-
-

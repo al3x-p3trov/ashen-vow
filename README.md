@@ -47,6 +47,15 @@ Open the journal from Pause to reread notes and follow story clues. The last sto
 
 Six Crowns saves on this same device and origin upgrade automatically. Look for THE LOST ROADS on the title screen. If you still see the previous title, let the update finish online and reopen the game. Keep website data intact.
 
+## Transfer a journey
+
+1. Open **Saves** on the title screen or in Pause. Choose **Export Save** to download a dated JSON file. On supported phones, **Share / Save to Files** opens the system share sheet.
+2. Move the file to the other device. For offline use, keep a downloaded copy in local storage.
+3. Open the game on that device. On iPhone, launch it from the Home Screen icon. Choose **Saves → Import Save**, select the file and check the realm, level, runes and crowns before confirming.
+4. Choose **Continue** to resume. **Restore previous** can undo the most recent replacement on this device.
+
+Transfers are manual. Saves do not merge. Export again from the device you last played on before switching back. Keep a separate file as a backup because clearing site data also deletes the local recovery copy.
+
 ## Updating
 
 Increment the cache version in sw.js with each release. Keep the localStorage key stable for compatible saves. Deploy the changed files together, then open online to allow the new worker to install and reopen before flying.

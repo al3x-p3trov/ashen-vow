@@ -251,7 +251,7 @@ function refundedRunes(){
   const [bv,be,bs,bm]=baseCallingStats()
   const baseSum=bv+be+bs+bm,curSum=p.v+p.e+p.s+p.m
   let refund=0
-  for(let k=baseSum;k<curSum;k++)refund+=65+40*k
+  for(let k=baseSum;k<curSum;k++)refund+=levelCost(k)
   return refund
 }
 

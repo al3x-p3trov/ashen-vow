@@ -291,7 +291,7 @@ function missionTick(dt){
   if(!missionLocked()&&!hasBoss()&&D(p,nodes[m.arena])<42)finishTrial()
 }
 function currentReading(){return readingId(zone,trip().i,chapterNo())}
-function offsetAt(id,dx,dy){return {x:nodes[id].x+dx,y:nodes[id].y+dy}}
+function offsetAt(id,dx,dy){return trip()?{x:nodes[id].x+dx,y:nodes[id].y+dy}:spot(nodes[id].x+dx,nodes[id].y+dy)}
 function recordSite(){return offsetAt(floorPlan.leaf,0,-45)}
 function spawnExpedition(spawn,R,types){
   const r=current(),m=floorPlan,{i,d}=trip()

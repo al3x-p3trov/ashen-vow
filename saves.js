@@ -42,6 +42,11 @@ function validateJourney(s){
     if(h.attuned!==undefined)check(list(h.attuned,spells.length-1)&&h.attuned.length<=3)
     if(h.remembrances!==undefined)check(list(h.remembrances,5))
     if(h.tools!==undefined)check(integer(h.tools,12))
+    if(h.scraps!==undefined)check(integer(h.scraps,99))
+    if(h.keepsakes!==undefined)check(list(h.keepsakes,17)&&typeof (h.knotUsed??false)==='boolean')
+    if(h.parts!==undefined)check(list(h.parts)&&h.parts.length===partNames.length&&integer(h.marks||0)&&(h.hunted===undefined||list(h.hunted,huntRecipes.length-1)))
+    if(h.nightRealms!==undefined)check(list(h.nightRealms,5)&&h.nightRealms.length<=6)
+    if(h.eclipse!==undefined)check(integer(h.eclipse,1))
     if(h.ng!==undefined)check(integer(h.ng,99)&&typeof h.night==='boolean'&&list(h.nightSlain||[],5)&&list(h.endings||[],2))
     if(h.affinities!==undefined){
       check(h.affinities&&typeof h.affinities==='object'&&!Array.isArray(h.affinities))
@@ -62,6 +67,12 @@ function validateJourney(s){
   for(const r of [...h.regions,...Object.values(h.trails||{})]){
     check(r.picked===undefined||list(r.picked,67))
     check(r.lastFire===undefined||integer(r.lastFire,2))
+    check(r.layout===undefined||integer(r.layout,1))
+    check(r.fog===undefined||typeof r.fog==='string'&&r.fog.length<=440&&/^[A-Za-z0-9+/=]*$/.test(r.fog))
+    check(r.secrets===undefined||Array.isArray(r.secrets)&&r.secrets.length<=8&&r.secrets.every(k=>Object.hasOwn(secretBook,k)))
+    check(r.stele===undefined||list(r.stele,1)&&r.stele.length<=2)
+    check(r.pins===undefined||Array.isArray(r.pins)&&r.pins.length<=6&&r.pins.every(position))
+    check(r.xmarks===undefined||Array.isArray(r.xmarks)&&r.xmarks.length<=40&&r.xmarks.every(k=>typeof k==='string'&&k.length<=12))
     check(typeof r.won==='boolean'&&list(r.seals,19)&&list(r.lit,2)&&(r.shortcut===undefined||typeof r.shortcut==='boolean'))
     check(r.taken===undefined||Array.isArray(r.taken)&&r.taken.every(v=>typeof v==='string'))
     if(r.items!==null)check(Array.isArray(r.items)&&r.items.every(a=>position(a)&&

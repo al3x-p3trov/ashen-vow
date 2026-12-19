@@ -68,7 +68,7 @@ function workshop(page=0){
   const inv=p.stock.map((v,i)=>'<span style="color:'+colors[i]+'">'+material[i]+' '+v+'</span>').join('　')
   const pages=workPages.length
   dialog(workPages[page],'<p class="stock">'+inv+'</p><div id="bench"></div>',[
-    ['‹',()=>workshop((page+pages-1)%pages)],['Page '+(page+1)+'/'+pages+' ›',()=>workshop((page+1)%pages)],['Back',level]])
+    ['‹',()=>workshop((page+pages-1)%pages)],['Page '+(page+1)+'/'+pages+' ›',()=>workshop((page+1)%pages)],['Hunter\'s bench',()=>hunterBench(()=>workshop(page))],['Back',level]])
   for(let i=page*6;i<page*6+6;i++){
     const b=document.createElement('button'),owned=hasBlueprint(i),gate=recipeGate(i),enough=canCraft(i)
     b.textContent=(owned?'✓ ':gate?'◇ ':enough?'✦ ':'')+(i===23&&gate?'Sealed · '+bells()+'/6':recipes[i][0])

@@ -20,7 +20,7 @@ try{
 }catch{canSave=false}
 function save(){
 if(!p||typeof sanctuaryReturn!=='undefined'&&sanctuaryReturn)return
-award()
+award();syncFog()
 saved={p,enemies,drop,fire,zone,shots,zones}
 try{if((localStorage.getItem(bankKey)||key)!==bank)throw Error()
 localStorage.setItem(slotKey(activeSlot),JSON.stringify(saved));canSave=true}catch{canSave=false}
@@ -79,7 +79,7 @@ show('home')
 function region(){return {seals:[],won:false,items:null,lit:[]}}
 function guide(back,page=0){
   const pages=[
-    ['The six realms','Open Roads from Pause, Map or a flame. Clear both story roads and defeat the two red wardens in each realm. Challenge the ruler in the northern ring.','Ride with R. Tap Light & rest or press E at a flame. Travel to a discovered flame on the map. Find the gold pillar after death to recover your runes.'],
+    ['The six realms','Open Roads from Pause, Map or a flame. Clear both story roads and defeat the two red wardens in each realm. Challenge the ruler in the northern ring. Your map fills in as you explore; read a map stele to ink half a realm, and tap the map to drop up to six beacons. Realms grow fiercer toward their northern ring. Creatures leave parts and champions leave marks for the Hunter\'s bench (Craft at a flame). Helping a traveller to the end of an errand earns a keepsake.','Ride with R. Tap Light & rest or press E at a flame. Travel to a discovered flame on the map. Find the gold pillar after death to recover your runes.'],
     ['Combat','Move with the stick or WASD. Light (J) and Heavy (K) aim at nearby foes; hold Heavy to charge, or tap Light on stance-broken foes to riposte.','Time Guard (L) to deflect, or tap Heavy after blocking for a Guard Counter. Hold Cast (Q) to cycle attuned spells & tools. Skill (B) uses your Battle Vow.'],
     ['Growing stronger','At a flame level up, mix your Wondrous Vial under Flasks, or visit Sanctuary to test builds, pass time to Night, and attune Crown Remembrances.','Forge weapons with Affinities (up to +10 in Journey 2). Open Hero to equip up to three Charms, Battle Vows, Vestments, Spirit Echoes and Rebirth.'],
     ['The long roads','Story roads span several chapters. Follow the dashed route on the map (M). In numbered trials the next target glows gold. Each location remembers its own flames and completed tasks.','Pause and choose Roads (T) to leave or resume a road. Resting, warping and entering a road revive ordinary enemies.'],
@@ -106,25 +106,32 @@ function map(){
   let help=trip()
     ?expedition()&&missionLocked()?errands[floorPlan.type][1]:trialLocked()?['Hunt each captain.','Light the beacons in order.','Defeat each marked patrol.','Step onto each page.'][trialType()]:'Follow the north road.'
     :'◆ Warden　☆ Relic　☠ Exile'
-  let legend='<b style="color:#ffb35a">♦ Tap to warp</b>　♢ Unlit<br>● You　✦ Treasure　♛ Boss'
-  dialog(trip()?trailTitle():realms[zone][0],'<div class="atlas"><canvas id="chart"></canvas><div><strong>'+objective()+'</strong><p>'+help+'</p><p>'+legend+'</p></div></div>',[['Resume',play],['Roads',()=>routeBoard(map)],...(trip()?[]:[['Fast travel',()=>travel(zone,map)]]),['Pause',pause]])
+  const open=!!atlasRegion()
+  let legend=open?'<b style="color:#ffb35a">♦ Warp</b>　<b style="color:#5fd9ff">Tap land · beacon</b><br>▤ Map stele　<b style="color:#d0242a">✕</b> Scrap mark':'<b style="color:#ffb35a">♦ Tap to warp</b>　♢ Unlit<br>● You　✦ Treasure　♛ Boss'
+  dialog(trip()?trailTitle():realms[zone][0],'<div class="atlas"><canvas id="chart"></canvas><div><strong>'+objective()+'</strong><p>'+help+'</p><p>'+legend+'</p></div></div>',[['Resume',play],['Roads',()=>routeBoard(map)],...(trip()?[]:[['Fast travel',()=>travel(zone,map)],['Scraps · '+(p.scraps||0),()=>scrapMenu(map),!open]]),['Pause',pause]])
   let c=$('chart');c.width=c.height=450;let m=c.getContext('2d')
-  m.scale(1.25,1.25);m.drawImage(terrain,0,0,360,360)
+  m.scale(1.25,1.25);drawAtlas(m)
   function mark(a,color,label,n=20){
+    if(color!=='white'&&!['✕','▼','▤','Runes'].includes(label)&&!/^\d$/.test(label)&&!seen(a))return
     m.fillStyle=color;m.font='bold '+n+'px Georgia';m.textAlign='center';m.strokeStyle='#120e1c';m.lineWidth=4
     m.strokeText(label,a.x/5,a.y/5+6);m.fillText(label,a.x/5,a.y/5+6)
   }
   if(expedition()&&!current().won)traceRoute(m)
   loot.forEach(a=>mark(a,'#73eaff','✦',13))
-  fires.forEach((a,i)=>mark(a,current().lit.includes(i)?'#ffb35a':'#d7cdbf',current().lit.includes(i)?'♦':'♢',33))
+  const known=i=>current().lit.includes(i)
+  fires.forEach((a,i)=>{if(known(i)||seen(a))mark(a,known(i)?'#ffb35a':'#d7cdbf',known(i)?'♦':'♢',33)})
   c.style.cursor='pointer'
   c.onclick=e=>{
     let r=c.getBoundingClientRect(),at={x:(e.clientX-r.left)*size/r.width,y:(e.clientY-r.top)*size/r.height}
-    let i=fires.map((a,i)=>({i,d:D(a,at)})).sort((a,b)=>a.d-b.d)[0]
-    if(i.d>Math.min(160,21*size/r.width))return
-    if(current().lit.includes(i.i))warp(zone,i.i)
-    else dialog('Unlit flame','<p>Visit '+fires[i.i].name+' on foot and touch the flame first.</p>',[['Back',map]])
+    let i=fires.map((a,i)=>({i,d:D(a,at)})).filter(f=>known(f.i)||seen(fires[f.i])).sort((a,b)=>a.d-b.d)[0]
+    if(i&&i.d<=Math.min(160,21*size/r.width)){
+      if(known(i.i))warp(zone,i.i)
+      else dialog('Unlit flame','<p>Visit '+fires[i.i].name+' on foot and touch the flame first.</p>',[['Back',map]])
+      return
+    }
+    if(togglePin(at))map()
   }
+  if(open)markAtlas(mark)
   if(trip()){
     if(trialLocked())trialSites().forEach((id,j)=>{
       if(current().marks.includes(id))return
@@ -225,7 +232,7 @@ let R=seed(910+zone+pathSeed()),types=localFoes()
 function spawn(i,kind,x,y,ward=false){
 let boss=kind==='boss',big=ward||['guard','brute','bulwark','tollkeeper'].includes(kind)
 let max=enemyHealth(kind,ward)
-enemies.push({i,kind,ward,x,y,hx:x,hy:y,max,hp:max,boss,big,dir:1.6,state:'patrol',timer:0,flash:0,swing:0,step:0,frozen:0})
+enemies.push(tuneFoe({i,kind,ward,x,y,hx:x,hy:y,max,hp:max,boss,big,dir:1.6,state:'patrol',timer:0,flash:0,swing:0,step:0,frozen:0}))
 }
 if(trip()){trialSpawn(spawn,R,types);scatter();buildStealthAndNight();return}
 nodes.forEach(({x,y},i)=>{
@@ -243,7 +250,7 @@ if(!current().items){
 let goods=[[1,2,5,6,9],[3,7,10,5,6],[4,8,7,10,5],[2,4,8,9,10],[3,5,6,7,8],[4,9,10,6,7]][zone]
 current().items=goods.map((item,j)=>({...nodes[[17,15,19,0,4][j]],x:nodes[[17,15,19,0,4][j]].x+52,item}))
 }
-loot=current().items;roadEnemies();scatter();buildStealthAndNight()
+loot=current().items;roadEnemies();spawnWilds();scatter();buildStealthAndNight();settleWorld()
 }
 function repairPositions(){
   // A pre-fix blink could leave a marked enemy inside a pillar.
@@ -257,7 +264,7 @@ function repairPositions(){
 }
 function refill(){
 prepareHero();prepareSpirits();p.riding=false
-p.vialReady=true;p.vialBubble=0;p.echoUsed=false;p.tools=p.spell===11?6:4;allyUnit=null;delayedBlades=[]
+p.vialReady=true;p.vialBubble=0;p.knotUsed=false;p.echoUsed=false;p.tools=p.spell===11?6:4;allyUnit=null;delayedBlades=[]
 let a=fires[fire];Object.assign(p,{x:a.x,y:a.y+25,hp:hp(),sp:sp(),mp:mp(),flasks:p.capacity,roll:0,immune:0,flash:0,swing:0,delay:0,lock:0,pending:null})
 populate();fx=[];save()
 }
@@ -276,7 +283,7 @@ p.regions[0].lit=[...new Set([0,saved.fire||0])]
 if(saved.drop)p.runes+=saved.drop.runes
 drop=null;enter(saved.won?1:0);say('Legacy hero restored · '+realms[zone][0],4);return
 }
-;({p,enemies,drop,fire,zone,shots,zones}=saved);sanctuaryReturn=null;prepareCampaign();prepareHero();p.regions.forEach((r,i)=>r.lit??=i===zone?[fire]:r.won?[0]:[]);build();repairPositions();loot=current().items;if(trip())finds=[];else roadEnemies();scatter();buildStealthAndNight();accoladeUntil=0;award();play();say(objective())
+;({p,enemies,drop,fire,zone,shots,zones}=saved);sanctuaryReturn=null;prepareCampaign();prepareHero();p.regions.forEach((r,i)=>r.lit??=i===zone?[fire]:r.won?[0]:[]);build();repairPositions();loot=current().items;if(trip())finds=[];else roadEnemies();scatter();buildStealthAndNight();settleWorld();accoladeUntil=0;award();play();say(objective())
 }
 function say(s,l=2){notice=s;expiry=time+l}
 function nearby(){return fires.findIndex(a=>D(p,a)<=54)}
@@ -323,6 +330,8 @@ function direction(){
 let x=dx+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)),y=dy+Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp)),n=Math.max(1,Math.hypot(x,y))
 return [x/n,y/n]
 }
+// Invincibility, movement and the somersault all last exactly this long.
+const rollTime=.44
 const guardCost=()=>[18,26,20][p.shield]*(p.role===0?.65:1)
 function guarding(){return (held||keys.KeyL)&&!p.lock&&p.sp>=guardCost()}
 function act(id){
@@ -334,7 +343,7 @@ if(p.lock>0&&id!=='roll')return
 if(id==='roll'&&(p.roll||p.lock>0&&p.action==='roll'))return
 let rip=id==='light'&&!wasRiding?findRiposteTarget():null
 let counter=id==='heavy'&&(p.counterWindow||0)>0
-let heavy=id==='heavy',use={roll:(p.role===3?14:relic(2)?15:21)-(crafted(6)?3:0),flask:0,heavy:gear()[5]+(counter?4:hasCharm(10)?7:15),light:rip?Math.min(10,gear()[5]):gear()[5],cast:isToolSpell(p.spell)?8:13}[id]
+let heavy=id==='heavy',use={roll:(p.role===3?14:relic(2)?15:21)-(crafted(6)?3:0)-(hunted(1)?4:0),flask:0,heavy:gear()[5]+(counter?4:hasCharm(10)?7:15),light:rip?Math.min(10,gear()[5]):gear()[5],cast:isToolSpell(p.spell)?8:13}[id]
 if(p.sp<use){say('Low stamina',.6);return}
 let mana=spellCost(p.spell)
 if(id==='cast'&&p.mp<mana){say('Low focus',.6);return}
@@ -350,7 +359,7 @@ const tier=loadTier()
 p.sp-=use;p.delay=(id==='roll'?.32*[.88,1,1.14][tier]:.39)*(hasCharm(9)?.65:1)
 if(id==='roll'){
 let [x,y]=direction();if(x||y)p.dir=Math.atan2(y,x)
-p.pending=null;p.swing=0;p.roll=.36;p.rollWindow=.58;p.lock=.46;brush(810,.25,.19);return
+p.pending=null;p.swing=0;p.roll=rollTime;p.rollWindow=.58;p.lock=rollTime+.1;brush(810,.25,.19);return
 }
 let target=rip||enemies.filter(a=>a.hp>0&&D(p,a)<aimRange(id)&&sight(p,a)&&!inactive(a)).sort((a,b)=>D(a,p)-D(b,p))[0]
 if(target)p.dir=angle(p,target)
@@ -479,7 +488,7 @@ document.oncontextmenu=e=>e.preventDefault()
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false})
 function burst(a,c){for(let i=0;i<14;i++)fx.push({x:a.x,y:a.y-10,vx:Math.random()*90-45,vy:Math.random()*90-65,c,t:.4})}
 function arcHit(a,b,r,half){return D(a,b)<r&&(half>=Math.PI||Math.cos(a.dir-angle(a,b))>Math.cos(half))&&sight(a,b)}
-function pickup(item){
+function pickup(item,rar){
 let name
 if(item>=20){let i=item-20;name=weapons[i][0];if(p.owned[0].includes(i)){p.ore+=2;name+=' · +2 ore'}else{p.owned[0].push(i);name+=' · Gear'}}
 else if(item===10){p.runes+=120+zone*50;name='Rune cache'}
@@ -490,12 +499,15 @@ name=[weapons.map(w=>w[0]),shields,spells][tab][id]
 if(p.owned[tab].includes(id)){p.ore+=2;name+=' · +2 ore'}
 else{p.owned[tab].push(id);name+=' · Open gear to equip'}
 }
-tone(620,.36,'sine',960);say(name,2.4);save()
+tone(620,.36,'sine',960);if(rar>=2)tone(rar===3?1180:980,.5,'sine',1560);say((rar>=2?rarities[rar][0]+' · ':'')+name,2.4);save()
 }
 function hurt(a,amount,heavy=false,pierce=false,stancePts=0,fromStatus=false){
 if(a.hp<=0||inactive(a)||a.shroud>0)return
 if(a.brittle>0)amount*=1.15
-if((a.kind==='guard'||a.kind==='bulwark')&&!a.dummy&&!heavy&&!pierce&&Math.cos(a.dir-angle(a,p))>.35)amount*=.43
+if(a.affix==='Warded'&&!heavy)amount*=.55
+if(p.encore>time&&!fromStatus){amount*=1.4;p.encore=0}
+if(hunted(7)&&(a.affix||a.ward||a.boss||a.side||a.nightWarden))amount*=1.1
+if((a.kind==='guard'||a.kind==='bulwark'||a.kind==='crab')&&!a.dummy&&!heavy&&!pierce&&Math.cos(a.dir-angle(a,p))>.35)amount*=.43
 const dealt=Math.round(amount)
 if(a.dummy){
   if(time>dummyLog.reset){dummyLog.combo=0;dummyLog.hits=0}
@@ -507,19 +519,24 @@ if(a.dummy){
 a.hp-=dealt;if(a.boss&&phaseShift(a))return
 a.flash=.13;if(!fromStatus){tone(106,.23,'sawtooth');burst(a,'#ffae60')}
 if(a.hp<=0){
+if(wildFall(a,heavy))return
+wildDeath(a)
 p.defeated=(p.defeated||0)+1
 if(a.rival){finishTrial();return}
 if(a.side){exileVictory();return}
-if(Math.random()<.26)cachesOnGround.push({x:a.x,y:a.y,mat:Math.floor(Math.random()*6),qty:1+Number(a.big),id:-1})
+const spoil=spoils(a)
 if(hasCharm(12))p.mp=Math.min(mp(),p.mp+9)
 if(p.armor===3)p.hp=Math.min(hp(),p.hp+4)
 if(crafted(10))p.hp=Math.min(hp(),p.hp+3)
 if(p.role===4)p.hp=Math.min(hp(),p.hp+5)
 if(relic(0))p.hp=Math.min(hp(),p.hp+5)
 let gain=Math.round((a.nightWarden?560+zone*240:a.boss?850+zone*250:a.ward?180:a.big?75:40)*(typeof ngRuneMult==='function'?ngRuneMult():1))
+gain=Math.round(gain*(1+(a.tier||0)*.12)*(1+.05*keepsakeCount(1)))
+if(hasGift(2))p.encore=time+3
 if(crafted(9))gain=Math.round(gain*1.2)
 if(p.role===7)gain=Math.round(gain*1.3)
 p.runes+=gain+zone*10;p.ore+=a.boss?5:a.nightWarden?4:a.ward?2:0;say('+'+(gain+zone*10)+' runes',1)
+if(a.eclipse){eclipseSlain(gain+zone*10);return}
 if(a.nightWarden){
   if(!p.nightSlain.includes(zone))p.nightSlain.push(zone)
   p.stock[4]=(p.stock[4]||0)+3
@@ -538,7 +555,7 @@ if(zone===2)roadObjects()
 let last=zone===5
 if(last){chooseEndingDialog(gain);return}
 dialog(realms[zone][1]+' slain','<p>+'+(gain+zone*10)+' runes · +5 ore</p><p>'+(zone===2?'Somewhere behind you, three instruments wake. Check your journal.':'The road to '+realms[zone+1][0]+' is open.')+'</p>',[['Enter '+realms[zone+1][0],()=>enter(zone+1)],['Explore',play]])
-}else if(a.ward||Math.random()<.17)loot.push({x:a.x,y:a.y,item:dropItem(a)})
+}else if(spoil)loot.push(spoil)
 save()
 }else if(!fromStatus){
   const broken=addStance(a,stancePts||(heavy?24:0))
@@ -547,13 +564,15 @@ save()
 }
 function die(){
 p.deaths=(p.deaths||0)+1
-drop=p.runes?{x:p.x,y:p.y,runes:p.runes,zone,road:trip()?trailKey(trip().i,trip().d):''}:null;p.runes=0;refill();tone(110,1)
+drop=p.runes?{x:p.x,y:p.y,runes:p.runes,zone,road:trip()?trailKey(trip().i,trip().d):'',layout:1}:null;p.runes=0;refill();tone(110,1)
 dialog('You fell','<p>'+(drop?drop.runes+' runes await at the gold pillar.':'Your flame still burns.')+'</p>',[['Rise at '+fires[fire].name,play]])
 }
 function hit(amount,attacker=null){
 if(p.roll>0||p.immune>0||mode!=='play')return
 if(p.riding){p.riding=false;p.mountWindow=.35}
 if(crafted(5))amount*=.92
+if(hunted(2))amount*=.93
+amount*=1-.02*keepsakeCount(0)
 if(hasCharm(7))amount*=.9
 amount*=1-armorMitigation()
 if(p.armor===2&&!attacker)amount*=.88
@@ -577,7 +596,7 @@ if(p.shield===2)p.mp=Math.min(mp(),p.mp+8)
 tone(750,.2);brush(3900,.21,.23);burst(p,'#77efff')
 }
 p.hp-=Math.ceil(amount);p.flash=.16;p.immune=.48;burst(p,'#ff4936');tone(78,.35,'sawtooth')
-if(p.hp<=0)die()
+if(p.hp<=0&&!knotSaves())die()
 }
 function shoot(a,dir,power,speed,home=0){
 shots.push({x:a.x,y:a.y,dir,power,speed,home,ally:a===p,t:1.38})
@@ -614,7 +633,7 @@ if(p.pending&&(p.pending.t-=dt)<=0){let a=p.pending;p.pending=null;strike(a.heav
 if(mode!=='play')return
 projectiles(dt)
 if(mode!=='play')return
-gather();if(trip())trialTick(dt);else touchRoad()
+gather();if(trip())trialTick(dt);else{touchRoad();tickAtlas(dt);tickSecrets();tickWilds();tickAmbush()}
 if(mode!=='play')return
 if(!trip()&&!relic(zone)&&D(p,nodes[vault()])<28){
 if(enemies.some(a=>a.i===vault()&&a.hp>0))say('Clear the chamber to claim the relic',1)
@@ -623,7 +642,7 @@ current().relic=true;save();tone(690,.6)
 dialog(relics[zone][0],'<p>Permanent relic · '+relics[zone][1]+'</p>',[['Continue',play]])
 return
 }}
-for(let i=loot.length-1;i>=0;i--)if(D(p,loot[i])<23)pickup(loot.splice(i,1)[0].item)
+for(let i=loot.length-1;i>=0;i--)if(D(p,loot[i])<23){const o=loot.splice(i,1)[0];pickup(o.item,o.rar)}
 if(sameDrop()&&D(p,drop)<22){p.runes+=drop.runes;drop=null;tone(700,.6);say('Runes reclaimed');save()}
 for(let i=0;i<enemies.length&&mode==='play';i++){
 let a=enemies[i];if(a.hp<=0)continue
@@ -657,7 +676,7 @@ function bar(x,y,w,n,c,h=6){rect(x-2,y-2,w+4,h+4,'#100d17');rect(x-1,y-1,w+2,h+2
 function draw(){
 let X=Math.round(p.x-W/2),Y=Math.round(p.y-H*.54)
 ctx.save();ctx.translate(-X,-Y);rect(X,Y,W,H,'#101420');ctx.drawImage(terrain,0,0)
-drawLights();drawCaches();drawWorldFeatures();if(trip())drawTrial();else if(!sanctuaryReturn){drawRoad();drawTravellers()}
+drawLights();drawCaches();drawWorldFeatures();drawSteles();drawSecrets();drawBeacons();if(trip())drawTrial();else if(!sanctuaryReturn){drawRoad();drawTravellers()}
 if(!sanctuaryReturn)fires.forEach((a,i)=>{
 if(current().lit.includes(i))shrine(a)
 else{shadow(a.x,a.y,12);rect(a.x-10,a.y-5,20,6,'#645455');glow(a.x,a.y-13,28,'#badeff80');label('♢',a.x,a.y-8+2*Math.sin(time*3),18,'#d7f0ff')}
@@ -672,7 +691,7 @@ rect(848,394,104,4,'#ff553c');label('SEALED',900,386)
 for(let a of loot){
 if(D(p,a)>W)continue
 let y=a.y+Math.sin(time*3+a.x)*2
-glow(a.x,y,23,'#54caff99');poly('#94fdff',a.x-4,y,a.x,y-9,a.x+4,y,a.x,y+6)
+drawDrop(a)
 }
 for(let z of zones)zoneWarning(z)
 if(sameDrop()){glow(drop.x,drop.y-14,33,'#ffb300');rect(drop.x-1,drop.y-50,2,50,'#ffe86c')}
@@ -698,6 +717,8 @@ if(a===p&&inStealthBrush()){ctx.strokeStyle='#7ee0a088';ctx.beginPath();ctx.arc(
 knight(a,a===p)
 if(a===p&&inStealthBrush())label('◐ Hidden',p.x,p.y-39,9,'#a9f0be')
 if(a.dummy)label('⚙ Sparring Construct',a.x,a.y-58,10,'#ffd986')
+else if(a.eclipse){glow(a.x,a.y-16,46,'#ff1e1e55');label('☾ Crimson Eclipse',a.x,a.y-65,10,'#ff6a6a')}
+else if(a.affix)label('◈ '+foeName(a),a.x,a.y-(a.big?66:50),10,'#ffd24a')
 else if(a.nightWarden)label('☾ '+nightStalkers[zone],a.x,a.y-65,10,'#c4d9ff')
 else if(a.ward)label(trip()?'◆ Captain':'◆ Warden',a.x,a.y-65,10,'#ffad77')
 if(a!==p&&!a.boss&&(a.state!=='patrol'||a.openRiposte>0)){
@@ -733,6 +754,7 @@ if(boss){
 if(time<accoladeUntil)label('✦ '+accolade,W/2,36,11,'#ffde77')
 if(time<expiry)label(notice,W/2,65,11)
 if(sameDrop()&&D(p,drop)>120){let t=angle(p,drop);label('◆',W/2+Math.cos(t)*96,H*.54+Math.sin(t)*96,13,'#ffe346')}
+drawBeaconArrows()
 }
 let last=0,frameFault=false
 function recoverFrame(error){
@@ -763,7 +785,7 @@ function frame(t){
   }catch(error){recoverFrame(error)}
 }
 requestAnimationFrame(frame)
-const release='ashen-vow-long-vigil-1'
+const release='ashen-vow-wilds-1'
 function offlineBadge(){
   let status=$('status').textContent
   for(const el of document.querySelectorAll('.offlineBadge')){

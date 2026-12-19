@@ -64,7 +64,8 @@ function enemyPower(a){
     a.ward?33+level*1.52:a.big?28+level*1.27:a.kind==='hound'?15+level:19+level
   if(a.rival?.trait==='Ruin')base*=1.17
   if(a.nightWarden)base*=1.18
-  return base*factor*ng
+  if(a.eclipse)base*=1.35
+  return base*factor*ng*(a.threat||1)*(kindPower[a.kind]||1)
 }
 function tell(x,y,r,delay,power,inner=0){
   if(x<0||y<0||x>=size||y>=size||!walk(x,y))return
@@ -153,8 +154,8 @@ function chooseMove(a,d){
   return type
 }
 function windUp(a,type,power,r,h,delay){
-  a.dir=angle(a,p);a.state='wind';a.type=type;a.step++
-  let speed=(a.boss?(a.phase>1?.89:1):1)*(a.rival?.trait==='Frost'?.92:1)*(1-zone*.016)
+  const aim=a.aimAt||p;delete a.aimAt;a.dir=angle(a,aim);a.state='wind';a.type=type;a.step++
+  let speed=(a.boss?(a.phase>1?.89:1):1)*(a.rival?.trait==='Frost'?.92:1)*(1-zone*.016)*(1-(a.tier||0)*.035)*(a.affix==='Frenzied'?.78:1)
   a.timer=a.wind=Math.max(.46,delay*speed)
   a.half=h;a.range=r
   if(type==='blink'){
@@ -171,6 +172,7 @@ function validLanding(a){
 function resolveMove(a,power,d){
   const rage=a.boss&&a.phase>1,type=a.type
   a.state='recover';a.timer=a.rival?.trait==='Vengeful'?.47:a.side?.83-a.phase*.09:rage?.66:a.boss?.97:a.kind==='archer'?1.29:.84
+  a.timer*=(1-(a.tier||0)*.07)*(a.affix==='Frenzied'?.7:1)
   a.swing=.18
   if(['arrow','fan','orbit','snipe','spiral'].includes(type)){
     let n=type==='arrow'||type==='snipe'?1:type==='fan'?rage?7:5:rage?16:12
@@ -183,7 +185,13 @@ function resolveMove(a,power,d){
     if(validLanding(a)){burst(a,accent);a.x=a.toX;a.y=a.toY;burst(a,accent)}
     a.timer=.2
   }else if(meleeMoves.has(type)){
-    if(arcHit(a,p,a.range,a.half)){
+    let hitPlayer=arcHit(a,p,a.range,a.half)
+    let hitAlly=allyUnit&&allyUnit.hp>0&&arcHit(a,allyUnit,a.range,a.half)
+    if(hitAlly){
+      const dmg=Math.max(6,Math.round(power*(allyUnit.taunt?.52:.72)))
+      allyUnit.hp-=dmg;allyUnit.flash=.14;burst(allyUnit,'#88e8ff')
+    }
+    if(hitPlayer){
       let before=p.hp,blocked=guarding()
       hit(power,a)
       if(mode!=='play')return
@@ -191,8 +199,8 @@ function resolveMove(a,power,d){
         a.hp=Math.min(a.max,a.hp+Math.min(a.max*.006,(before-p.hp)*.6))
         burst(a,'#ee446a');say('Bloodbound · Health stolen',.8)
       }
-      if(a.kind==='eater'&&p.hp<before)a.hp=Math.min(a.max,a.hp+Math.ceil((before-p.hp)*.8))
-    }else tone(135,.2,'triangle')
+      if((a.kind==='eater'||a.affix==='Vampiric')&&p.hp<before)a.hp=Math.min(a.max,a.hp+Math.ceil((before-p.hp)*.8))
+    }else if(!hitAlly)tone(135,.2,'triangle')
     if(type==='rush'||type==='stab'){
       for(let k=0;k<(type==='rush'?15:5);k++)move(a,Math.cos(a.dir)*6,Math.sin(a.dir)*6)
     }
@@ -212,6 +220,7 @@ function ai(a,dt,i){
     return
   }
   if(a.dummy){if(a.frozen>0)a.frozen-=dt;return}
+  if(wildBrain(a,dt))return
   if(a.openRiposte>0||a.frozen>0){if(a.frozen>0)a.frozen-=dt;return}
   if(a.shroud>0)a.shroud-=dt
   a.timer-=dt
@@ -222,18 +231,23 @@ function ai(a,dt,i){
   }
   if(a.state==='recover'&&a.timer>0)return
   let leash=D(a,{x:a.hx,y:a.hy})
-  const detect=(a.state==='patrol'?159+zone*3:265)*(a.state==='patrol'&&typeof inStealthBrush==='function'&&inStealthBrush()?.44:1)
+  const detect=(a.state==='patrol'?159+zone*3+(a.tier||0)*14:265)*(a.state==='patrol'&&typeof inStealthBrush==='function'&&inStealthBrush()?.44:1)
   let chase=a.boss||d<detect&&leash<320
+  const allyNear=allyUnit&&allyUnit.hp>0&&D(a,allyUnit)<detect&&sight(a,allyUnit)
+  if(!chase&&allyNear)chase=true
+  const attackAlly=allyNear&&!a.boss&&(allyUnit.taunt?Math.random()<.55:Math.random()<.25)
+  const aimAt=attackAlly?allyUnit:p
   if(chase){
-    let type=chooseMove(a,d)
+    let type=chooseMove(a,D(aimAt,a))
     let [r,h,delay]=moveBook[type]
     if(a.boss&&type==='sweep'){r=79;h=1.96}
     if(a.boss&&type==='nova')r=109
-    if(d<r-5&&sight(a,p)){windUp(a,type,enemyPower(a),r,h,delay);return}
+    if(D(aimAt,a)<r-5&&sight(a,aimAt)){a.aimAt=aimAt;windUp(a,type,enemyPower(a),r,h,delay);return}
+    if(attackAlly&&d<r-5&&sight(a,p)){delete a.aimAt;windUp(a,type,enemyPower(a),r,h,delay);return}
   }
   a.state=chase?'chase':'patrol'
-  let target=chase?p:{x:a.hx+Math.sin(time*.6+i)*22,y:a.hy+Math.cos(time*.6+i)*20}
-  if(D(a,target)>3){
+  let target=chase?(attackAlly&&D(a,allyUnit)<D(a,p)?allyUnit:p):{x:a.hx+Math.sin(time*.6+i)*22,y:a.hy+Math.cos(time*.6+i)*20}
+  if(!a.rooted&&D(a,target)>3){
     a.dir=chase?nextStep(a):angle(a,target);a.moving=true
     const pace=a.boss?(a.phase>1?95:77):enemyBook[a.kind][1]
     let v=dt*(chase?pace*(1+.024*zone):leash>80?48:19)

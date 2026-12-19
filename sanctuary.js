@@ -63,6 +63,8 @@ function worldInteraction(){
     return null
   }
   if(!trip()){
+    const st=steleInteraction()||secretInteraction()
+    if(st)return st
     const r=current(),south=southGatePlinth()
     if(!r.shortcut&&D(p,northGatePlinth)<28)return {...northGatePlinth,prompt:'✦ Unseal shortcut',act:()=>{
       r.shortcut=true;chime(440);burst(northGatePlinth,'#ffd97d');say('Waystone linked to '+fires[0].name,2.4);save()

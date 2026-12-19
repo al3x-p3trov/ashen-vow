@@ -47,6 +47,7 @@ return true
 function build(){
   // Drawing directly into one persistent surface avoids two 1800² canvases and a copy on iOS.
   if(!terrain){terrain=document.createElement('canvas');terrain.width=terrain.height=size}
+  spotCache.clear()
   const tiles=terrain.getContext('2d',{alpha:false})
   tiles.save()
   try{paintInto(tiles,()=>{buildTerrain();sceneDetails()})}finally{tiles.restore()}
@@ -54,6 +55,7 @@ function build(){
 function buildTerrain(){
 field=null;floorPlan=null
 if(expedition())return buildExpedition()
+if(!trip())return buildOverworld()
 let R=seed(173+zone*91+pathSeed()),[,boss,color,floor,voidColor]=realms[zone]
 if(trip()){
 color=['#e8b060','#84daed','#e195b9','#cbb5ff'][trialType()]
@@ -151,8 +153,9 @@ if(hero&&!a.preview&&p.riding)mount(a)
 ctx.save();ctx.translate(Math.round(a.x),Math.round(a.y)-(hero&&!a.preview&&p.riding?11:0))
 shadow(0,0,11*s)
 ctx.scale(Math.cos(a.dir)<0?-s:s,s)
-if(a.roll>0) {ctx.translate(0,-10);ctx.rotate(-a.roll*20);ctx.translate(0,10)}
+if(a.roll>0) {ctx.translate(0,-10);ctx.rotate(-Math.PI*2*a.roll/rollTime);ctx.translate(0,10)}
 if(!hero&&a.openRiposte>0){ctx.translate(0,3);ctx.rotate(.32)}
+if(!hero&&!a.preview&&drawCreature(a)){ctx.restore();return}
 if(a.side){
 let c=a.flash>0?'#ffffff':['#e59361','#62ccde','#90c579','#e392ff','#ffc447','#fa628d'][form]
 let k=a.phase*3

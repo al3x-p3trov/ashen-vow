@@ -31,13 +31,13 @@ function effective(n,knee){
   const over=Math.max(0,n-knee)
   return Math.min(n,knee)+over*knee/(2*knee+over)
 }
-const hp=()=>100+Math.round(13*effective(p.v,14))+(crafted(0)?25:0)+(hasCharm(0)?35:0)
-const sp=()=>100+Math.round(8*effective(p.e,10))+(crafted(1)?20:0)+(hasCharm(1)?25:0)
+const hp=()=>100+Math.round(13*effective(p.v,14))+(crafted(0)?25:0)+(hasCharm(0)?35:0)+(hunted(4)?40:0)
+const sp=()=>100+Math.round(8*effective(p.e,10))+(crafted(1)?20:0)+(hasCharm(1)?25:0)+(hunted(5)?25:0)
 const mp=()=>80+Math.round(8*effective(p.m,14))+(crafted(2)?25:0)+(hasCharm(2)?30:0)
-const cost=()=>65+40*(p.v+p.e+p.s+p.m)
+const cost=()=>levelCost(p.v+p.e+p.s+p.m)
 const crowns=()=>p.regions.filter(r=>r.won).length
 const maxForge=()=>p?.ng?10:Math.min(8,2+crowns()+(p.regions[0].won&&p.regions[2].won?1:0))
-const flaskPower=()=>secretWon()?100:42+p.potency*6+(hasCharm(8)?12:0)
+const flaskPower=()=>secretWon()?100:42+p.potency*6+(hasCharm(8)?12:0)+(hunted(3)?8:0)
 const flaskLimit=()=>Math.min(10,6+crowns())
 const bow=id=>id===6||id===21
 const castWeapon=id=>id===10||id===22||id===19
@@ -52,6 +52,8 @@ function damage(w=p.weapon){
   if((p.goldenVow||0)>0)scale*=1.18
   if((p.vialShroud||0)>0)scale*=1.18
   if(crafted(3))scale*=1.08
+  if(hunted(0))scale*=1.06
+  scale*=1+.03*keepsakeCount(2)
   if(relic(5))scale*=1.14
   if(hasCharm(3))scale*=1.12
   if(p.role===6&&p.hp<hp()/2)scale*=1.30
@@ -286,8 +288,13 @@ function advanceShot(s,i,dt){
     if(s.bleed)applyStatus(a,'bleed',s.bleed)
     const bf=s.blackflame?Math.min(260,Math.round(a.max*.028)):0
     hurt(a,s.power*(repeat?s.returning?.57:.19:1)*(block?.67:1)+bf,s.style==='pierce'||!!s.blackflame,true,s.style==='pierce'?24:repeat?3:10)
-  }else if(D(s,p)<12){
-    shots.splice(i,1);hit(s.power)
+  }else{
+    if(D(s,p)<12){shots.splice(i,1);hit(s.power)}
+    else if(allyUnit&&allyUnit.hp>0&&D(s,allyUnit)<14){
+      shots.splice(i,1)
+      const dmg=Math.max(6,Math.round(s.power*(allyUnit.taunt?.52:.72)))
+      allyUnit.hp-=dmg;allyUnit.flash=.14;burst(allyUnit,'#88e8ff')
+    }
   }
   return false
 }
@@ -303,6 +310,10 @@ function projectiles(dt){
     if(z.t<=0){
       zones.splice(i,1)
       if(!z.friendly&&D(p,z)<z.r&&D(p,z)>=(z.inner||0)&&sight(z,p))hit(z.power)
+      if(!z.friendly&&allyUnit&&allyUnit.hp>0&&D(allyUnit,z)<z.r&&D(allyUnit,z)>=(z.inner||0)){
+        const dmg=Math.max(6,Math.round(z.power*(allyUnit.taunt?.52:.72)))
+        allyUnit.hp-=dmg;allyUnit.flash=.14;burst(allyUnit,'#88e8ff')
+      }
       if(z.burn)for(let a of enemies){
         if(mode!=='play')break
         if(a.hp>0&&D(a,z)<z.r&&sight(z,a))hurt(a,z.burn)

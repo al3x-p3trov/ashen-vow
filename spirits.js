@@ -274,13 +274,16 @@ function updateSpirits(dt){
   allyUnit.flash=Math.max(0,allyUnit.flash-dt)
   allyUnit.swing=Math.max(0,allyUnit.swing-dt)
   allyUnit.cd=Math.max(0,allyUnit.cd-dt)
-  const foes=enemies.filter(a=>a.hp>0&&!inactive(a)&&D(a,p)<380).sort((a,b)=>D(a,allyUnit)-D(b,allyUnit))
+  const foes=enemies.filter(a=>a.hp>0&&!inactive(a)&&D(a,p)<380&&sight(allyUnit,a)).sort((a,b)=>D(a,allyUnit)-D(b,allyUnit))
   const target=foes[0]
   if(!target){
     // Follow hero
     if(D(allyUnit,p)>44){
       allyUnit.dir=angle(allyUnit,p);allyUnit.moving=true
-      move(allyUnit,Math.cos(allyUnit.dir)*dt*105,Math.sin(allyUnit.dir)*dt*105)
+      const step=dt*105,dx=Math.cos(allyUnit.dir)*step,dy=Math.sin(allyUnit.dir)*step
+      const ox=allyUnit.x,oy=allyUnit.y
+      move(allyUnit,dx,dy)
+      if(Math.hypot(allyUnit.x-ox,allyUnit.y-oy)<step*.2)move(allyUnit,-Math.sin(allyUnit.dir)*step,Math.cos(allyUnit.dir)*step)
     }else allyUnit.moving=false
     return
   }
@@ -290,7 +293,10 @@ function updateSpirits(dt){
   if(dist>want){
     allyUnit.moving=true
     const spd=allyUnit.style==='hound'?118:88
-    move(allyUnit,Math.cos(allyUnit.dir)*dt*spd,Math.sin(allyUnit.dir)*dt*spd)
+    const step=dt*spd,dx=Math.cos(allyUnit.dir)*step,dy=Math.sin(allyUnit.dir)*step
+    const ox=allyUnit.x,oy=allyUnit.y
+    move(allyUnit,dx,dy)
+    if(Math.hypot(allyUnit.x-ox,allyUnit.y-oy)<step*.2)move(allyUnit,-Math.sin(allyUnit.dir)*step,Math.cos(allyUnit.dir)*step)
   }else allyUnit.moving=false
 
   // Draw aggro from nearby enemies onto Shieldbearer / melee spirits

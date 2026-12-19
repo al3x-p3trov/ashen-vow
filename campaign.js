@@ -359,7 +359,7 @@ function finishTrial(){
     p.stock[zone]+=6
   }else if(isErrand()){
     desc=end?errandStory(i-10)[3]:errandStory(i-10)[2]
-    if(end){p.ore+=8;p.stock[zone]+=12;desc+=' · 8 ore, 12 '+material[zone]}
+    if(end){p.ore+=8;p.stock[zone]+=12;desc+=' · 8 ore, 12 '+material[zone]+'</p>'+keepsakeReward(i-10)+'<p>'}
   }else if(end&&i>=2){
     let id=(i+zone*3+p.seed)%8
     if(!p.trophies.includes(id)){p.trophies.push(id);desc='New charm · '+charmsList[id]}

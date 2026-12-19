@@ -74,6 +74,7 @@ add(23,0,45,'arm',5+(zone+2)%6)
 if(zone<3&&p.regions[2].won&&!p.echoes.includes(zone))add([15,14,0][zone],0,58,'echo',zone)
 if(!r.open)add(0,0,-103,'door',0)
 if(zone===5&&!p.star&&p.regions.every(a=>a.exile))add(22,0,0,'altar',0)
+if(!trip())settle(finds.filter(a=>a.kind!=='door'))
 }
 function touchRoad(){
 let a=finds.find(a=>D(p,a)<22)
@@ -173,7 +174,7 @@ function roadEnemies(){
 let r=current()
 function extra(i,kind,x,y){
 let boss=kind==='boss',max=boss?5400+zone*3190:210+zone*112
-enemies.push({i,kind,ward:false,x,y,hx:x,hy:y,max,hp:max,boss,big:!boss,side:boss,phase:1,dir:1.6,state:'patrol',timer:0,flash:0,swing:0,step:0,frozen:0})
+enemies.push(tuneFoe({i,kind,ward:false,x,y,hx:x,hy:y,max,hp:max,boss,big:!boss,side:boss,phase:1,dir:1.6,state:'patrol',timer:0,flash:0,swing:0,step:0,frozen:0}))
 }
 if(!r.exile&&!enemies.some(a=>a.side))extra(24,'boss',1580,210)
 if(r.open&&!enemies.some(a=>a.i===23)){

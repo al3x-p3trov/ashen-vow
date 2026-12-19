@@ -10,48 +10,74 @@ function validateJourney(s){
   const numbers=(o,fields)=>fields.split(' ').every(k=>Number.isFinite(o[k])&&Math.abs(o[k])<1e10)
   const position=o=>numbers(o,'x y')&&o.x>=0&&o.y>=0&&o.x<size&&o.y<size
   const h=s.p
+  if(h.stock!==undefined){
+    check(list(h.stock)&&h.stock.length===6&&list(h.made,recipes.length-1)&&list(h.feats,milestones.length-1)&&integer(h.gathered))
+  }
   check(integer(s.zone,5)&&integer(s.fire,2)&&position(h))
   check(numbers(h,'hp sp mp dir roll lock immune flash swing delay')&&h.hp>0)
   check(['v','e','s','m','runes','ore','seeds'].every(k=>integer(h[k])))
   check(integer(h.capacity,10)&&h.capacity>=4&&integer(h.flasks,h.capacity)&&integer(h.potency,3))
-  check(list(h.notes,23)&&list(h.echoes,2)&&list(h.up,8)&&h.up.length===weapons.length)
+  check(list(h.notes,23)&&list(h.echoes,2)&&list(h.up,10)&&h.up.length>=12&&h.up.length<=weapons.length)
   check(Array.isArray(h.owned)&&h.owned.length===3)
   ;[h.weapon,h.shield,h.spell].forEach((id,i)=>{
-    check(list(h.owned[i],[weapons.length-1,2,2][i])&&h.owned[i].includes(id))
+    check(list(h.owned[i],[weapons.length-1,shields.length-1,spells.length-1][i])&&h.owned[i].includes(id))
   })
   check(!h.pending||numbers(h.pending,'t')&&typeof h.pending.heavy==='boolean')
   check(Array.isArray(h.regions)&&h.regions.length===realms.length)
   if(h.role!==undefined){
     check(integer(h.role,7)&&integer(h.dye,5)&&integer(h.helm,2)&&typeof h.name==='string'&&h.name.length<=18)
   }
+  if(h.books!==undefined){
+    check(h.books===1&&list(h.honours,11)&&list(h.readings,71)&&h.readings.every(i=>chronicle[Math.floor(i/12)][Math.floor(i%12/6)][i%6]))
+    check(list(h.allies,17)&&Number.isFinite(h.seconds)&&h.seconds>=0&&integer(h.defeated)&&integer(h.deaths))
+  }
   if(h.trails!==undefined){
-    check(integer(h.seed,2147483647)&&list(h.trophies,7)&&(!('charm' in h)||integer(h.charm,7)))
+    check(integer(h.seed,2147483647)&&list(h.trophies,13)&&(!('charm' in h)||integer(h.charm,13)))
+    if(h.charms!==undefined)check(list(h.charms,13)&&h.charms.length<=3)
+    if(h.vow!==undefined)check(integer(h.vow,battleVows.length-1)&&list(h.vows,battleVows.length-1))
+    if(h.armor!==undefined)check(integer(h.armor,vestments.length-1)&&list(h.armors,vestments.length-1))
+    if(h.tears!==undefined)check(integer(h.tears,999))
+    if(h.spirits!==undefined)check(list(h.spirits,spiritEchoes.length-1)&&integer(h.spirit,spiritEchoes.length-1)&&integer(h.spiritRank||0,5))
+    if(h.vialTears!==undefined)check(list(h.vialTears,crystalTears.length-1)&&h.vialTears.length<=2&&list(h.tearsOwned||[],crystalTears.length-1)&&integer(h.vialMode||0,1))
+    if(h.attuned!==undefined)check(list(h.attuned,spells.length-1)&&h.attuned.length<=3)
+    if(h.remembrances!==undefined)check(list(h.remembrances,5))
+    if(h.tools!==undefined)check(integer(h.tools,12))
+    if(h.ng!==undefined)check(integer(h.ng,99)&&typeof h.night==='boolean'&&list(h.nightSlain||[],5)&&list(h.endings||[],2))
+    if(h.affinities!==undefined){
+      check(h.affinities&&typeof h.affinities==='object'&&!Array.isArray(h.affinities))
+      for(const [wk,av] of Object.entries(h.affinities))check(integer(Number(wk),weapons.length-1)&&integer(av,affinities.length-1))
+    }
     check(h.trails&&typeof h.trails==='object'&&!Array.isArray(h.trails))
     for(const [k,v] of Object.entries(h.trails)){
-      check(/^[0-5]-[0-7]-[0-2]$/.test(k)&&list(v.marks,19)&&Array.isArray(v.items))
+      const [z,i,d]=k.split('-').map(Number)
+      check(/^[0-5]-(?:[0-9]|1[0-2])-(?:[0-9]|1[0-7])$/.test(k)&&d<depths(i,z)&&list(v.marks,41)&&Array.isArray(v.items))
+      check(v.weave===undefined||v.weave===0||v.weave===1&&(i<2||i>=10))
+      check(v.reserves===undefined||list(v.reserves,41))
     }
   }
   if(h.trip){
-    check(integer(h.trip.i,7)&&integer(h.trip.d,depths(h.trip.i)-1)&&integer(h.returnFire,2))
+    check(integer(h.trip.i,12)&&integer(h.trip.d,depths(h.trip.i,s.zone)-1)&&integer(h.returnFire,2))
     check(h.trails[s.zone+'-'+h.trip.i+'-'+h.trip.d])
   }
   for(const r of [...h.regions,...Object.values(h.trails||{})]){
-    check(typeof r.won==='boolean'&&list(r.seals,19)&&list(r.lit,2))
+    check(r.picked===undefined||list(r.picked,67))
+    check(r.lastFire===undefined||integer(r.lastFire,2))
+    check(typeof r.won==='boolean'&&list(r.seals,19)&&list(r.lit,2)&&(r.shortcut===undefined||typeof r.shortcut==='boolean'))
     check(r.taken===undefined||Array.isArray(r.taken)&&r.taken.every(v=>typeof v==='string'))
     if(r.items!==null)check(Array.isArray(r.items)&&r.items.every(a=>position(a)&&
-      integer(a.item,30)&&(a.item>=1&&a.item<=10||a.item>=25)))
+      integer(a.item,19+weapons.length)&&(a.item>=1&&a.item<=10||a.item>=25)))
   }
   check(Array.isArray(h.regions[s.zone].items))
   check(s.drop===null||position(s.drop)&&integer(s.drop.zone,5)&&integer(s.drop.runes))
-  check(Array.isArray(s.enemies)&&s.enemies.length>0&&s.enemies.length<150)
+  check(Array.isArray(s.enemies)&&s.enemies.length<175)
   for(const a of s.enemies){
     check(position(a)&&numbers(a,'hx hy hp max dir timer swing flash frozen step')&&a.max>0)
-    check(['soldier','hound','archer','brute','lancer','mage','guard','boss'].includes(a.kind))
+    check(a.kind==='boss'||Object.hasOwn(enemyBook,a.kind))
     check(['patrol','chase','wind','recover'].includes(a.state))
-    if(a.boss)check(integer(a.phase,3)&&a.phase>=1)
+    if(a.boss)check(integer(a.phase,4)&&a.phase>=1)
     if(a.rival)check(h.trip&&a.boss&&integer(a.rival.form,5)&&typeof a.rival.name==='string'&&
-      Array.isArray(a.rival.moves)&&a.rival.moves.length===4&&a.rival.moves.every(m=>['rush','lance','sweep','orbit','fan','rain','nova','blink'].includes(m)))
-    if(a.state==='wind')check(numbers(a,'range half wind')&&a.range>0&&a.wind>0)
+      Array.isArray(a.rival.moves)&&a.rival.moves.length===4&&a.rival.moves.every(m=>typeof m==='string'&&Object.hasOwn(moveBook,m)))
+    if(a.state==='wind')check(numbers(a,'range half wind')&&a.range>0&&a.wind>0&&Object.hasOwn(moveBook,a.type))
   }
   check(Array.isArray(s.shots)&&s.shots.every(a=>numbers(a,'x y dir speed power t')))
   check(Array.isArray(s.zones)&&s.zones.every(a=>numbers(a,'x y r t max')&&a.r>0&&a.max>0&&
@@ -67,7 +93,7 @@ function saveSummary(s){
 
 function makeFile(journey,n){
   const stamp=new Date().toISOString()
-  const data=JSON.stringify({game:'Ashen Vow',version:2,exportedAt:stamp,journey})
+  const data=JSON.stringify({game:'Ashen Vow',version:3,exportedAt:stamp,journey})
   return new File([data],'Ashen-Vow-Slot-'+n+'-'+stamp.slice(0,19).replace(/:/g,'-')+'.json',{type:'application/json'})
 }
 
@@ -81,13 +107,27 @@ function downloadSave(file){
   setTimeout(()=>URL.revokeObjectURL(link.href),60000)
 }
 
-function storageWarning(back){
-  dialog('Could not save','<p>Free up browser storage before switching heroes. Your current journey is still open.</p>',[['Back',back]])
+function staleBank(){
+  try{return (localStorage.getItem(bankKey)||key)!==bank}catch{return true}
+}
+
+function restoreEntry(k,prior){
+  try{
+    if(prior===null)localStorage.removeItem(k)
+    else localStorage.setItem(k,prior)
+  }catch{}
+}
+
+function storageWarning(back,stale=staleBank()){
+  dialog(stale?'Saves changed':'Could not save',
+    stale?'<p>Saves were updated in another window. Reload before changing slots. Your open roster was not overwritten.</p>'
+         :'<p>Free up browser storage before switching heroes. Your current journey is still open.</p>',
+    [['Back',back]])
 }
 
 function saveMenu(back){
   if(p)save()
-  dialog('Character slots','<div id="slots"></div>',[['Back',back]])
+  dialog('Character slots','<div id="slots"></div>',[['All 8 slots',()=>allSlots(back)],['Back',back]])
   for(let n=1;n<=slotCount;n++){
     const b=document.createElement('button')
     const title=document.createElement('strong'),meta=document.createElement('small')
@@ -115,18 +155,35 @@ function saveMenu(back){
 
 // Flush before changing the destination of autosaves, including pagehide.
 function selectSlot(n,data,back,write=false){
+  if(staleBank()){canSave=false;storageWarning(back,true);return false}
   if(p)save()
-  if(!canSave){storageWarning(back);return false}
+  if(!canSave||staleBank()){storageWarning(back);return false}
+  let hadActive=null,hadBackup=null,touchedBackup=false,touchedActive=false
   try{
+    hadActive=localStorage.getItem(activeKey())
     if(write){
-      const old=readSlot(n)
-      if(old)localStorage.setItem(backupKey(n),JSON.stringify(old))
+      if(data!==null)validateJourney(data)
+      hadBackup=localStorage.getItem(backupKey(n))
+      const old=n===activeSlot&&saved!==undefined?saved:readSlot(n)
+      const rawData=JSON.stringify(data),rawOld=old?JSON.stringify(old):null
+      if(staleBank())throw Error('stale')
+      if(rawOld!==null){localStorage.setItem(backupKey(n),rawOld);touchedBackup=true}
+      localStorage.setItem(activeKey(),String(n));touchedActive=true
       // Keep a null marker to suppress the pre-Crownbound fallback after clearing.
-      localStorage.setItem(slotKey(n),JSON.stringify(data))
+      // Always write the destination slot last so partial failures can roll back cleanly.
+      localStorage.setItem(slotKey(n),rawData)
+    }else{
+      if(staleBank())throw Error('stale')
+      localStorage.setItem(activeKey(),String(n));touchedActive=true
     }
-    localStorage.setItem(activeKey,String(n))
-  }catch{storageWarning(back);return false}
-  activeSlot=n;saved=data;p=null;fx=[];shots=[];zones=[];notice='';expiry=0;saveTimer=0
+  }catch{
+    if(touchedActive)restoreEntry(activeKey(),hadActive)
+    if(touchedBackup)restoreEntry(backupKey(n),hadBackup)
+    if(staleBank())canSave=false
+    storageWarning(back)
+    return false
+  }
+  activeSlot=n;saved=data;p=null;fx=[];shots=[];zones=[];notice='';expiry=0;accoladeUntil=0;saveTimer=0
   clearInput()
   return true
 }
@@ -155,12 +212,21 @@ function slotDetails(n,data,back){
   if(previous)opts.push(['Restore previous',()=>preview(previous,again,true,n,data)])
   if(data)opts.push(['Clear slot',()=>dialog('Clear slot '+n+'?','<p>Only this character will be removed. This replaces the previous recovery copy for this slot.</p>',[
     ['Cancel',again],['Clear character',()=>{
+      if(staleBank()){canSave=false;return storageWarning(again,true)}
+      if(p)save()
+      if(!canSave||staleBank())return storageWarning(again)
+      let hadBackup=null,touchedBackup=false
       try{
-        if(p)save()
-        if(!canSave)return storageWarning(again)
-        localStorage.setItem(backupKey(n),JSON.stringify(data))
+        hadBackup=localStorage.getItem(backupKey(n))
+        const rawBackup=JSON.stringify(data)
+        if(staleBank())throw Error('stale')
+        localStorage.setItem(backupKey(n),rawBackup);touchedBackup=true
         localStorage.setItem(slotKey(n),'null')
-      }catch{return storageWarning(again)}
+      }catch{
+        if(touchedBackup)restoreEntry(backupKey(n),hadBackup)
+        if(staleBank())canSave=false
+        return storageWarning(again)
+      }
       if(n===activeSlot){p=null;saved=null;saveMenu(()=>show('home'))}
       else list()
     }]
@@ -171,12 +237,14 @@ function slotDetails(n,data,back){
   const menu=$('card').firstChild
   picker.onchange=async()=>{
     const chosen=picker.files[0]
+    picker.value=''
     if(!chosen)return
     try{
       if(chosen.size>4*1024*1024)throw Error()
       const doc=JSON.parse(await chosen.text())
       if($('card').firstChild!==menu)return
-      if(doc.game!=='Ashen Vow'||![1,2].includes(doc.version))throw Error()
+      if(staleBank()){canSave=false;return storageWarning(again,true)}
+      if(doc.game!=='Ashen Vow'||![1,2,3].includes(doc.version))throw Error()
       preview(validateJourney(doc.journey),again,false,n,data)
     }catch{
       if($('card').firstChild===menu)dialog('Cannot import','<p>Choose an original Ashen Vow save file from a compatible version. Your progress is unchanged.</p>',[['Back',again]])
@@ -194,4 +262,79 @@ function preview(incoming,back,restore,n,data){
     }]
   ])
   $('slotName').textContent=incoming.p.name||''
+}
+
+// A complete archive always contains exactly eight entries, including empty slots.
+function checkedArchive(doc){
+  if(doc?.game!=='Ashen Vow'||doc.format!=='roster'||doc.version!==1||
+    !Number.isInteger(doc.active)||doc.active<1||doc.active>slotCount||
+    !Array.isArray(doc.slots)||doc.slots.length!==slotCount)throw Error('Invalid archive')
+  for(const entry of doc.slots)if(entry!==null)validateJourney(entry)
+  return doc
+}
+function allSlots(back){
+  const again=()=>allSlots(back),list=()=>saveMenu(back)
+  let file=null,summary
+  try{
+    if(p)save()
+    const slots=Array.from({length:slotCount},(_,i)=>i+1===activeSlot?saved??null:readSlot(i+1))
+    const stamp=new Date().toISOString()
+    const data=checkedArchive({game:'Ashen Vow',format:'roster',version:1,active:activeSlot,exportedAt:stamp,slots})
+    file=new File([JSON.stringify(data)],'Ashen-Vow-All-8-'+stamp.slice(0,19).replace(/:/g,'-')+'.json',{type:'application/json'})
+    summary=slots.filter(Boolean).length+' characters · Active slot '+activeSlot
+  }catch{summary='An older slot needs attention. Continue it once before exporting.'}
+  const opts=[['Export all',()=>downloadSave(file),!file]]
+  if(file&&navigator.canShare?.({files:[file]}))opts.push(['Share all / Save to Files',async()=>{
+    try{await navigator.share({files:[file]})}
+    catch(e){if(e.name!=='AbortError')dialog('Use Export all','<p>File sharing unavailable.</p>',[['Back',again]])}
+  }])
+  opts.push(['Import all',()=>{picker.value='';picker.click()}],['Back',list])
+  dialog('All 8 slots','<p>'+summary+'</p><p>One JSON file carries every slot and the active selection. Import shows a preview first. Recovery copies stay on this device.</p>',opts)
+  const menu=$('card').firstChild
+  picker.onchange=async()=>{
+    const chosen=picker.files[0]
+    picker.value=''
+    if(!chosen)return
+    try{
+      if(chosen.size>16*1024*1024)throw Error()
+      const doc=checkedArchive(JSON.parse(await chosen.text()))
+      if(menu!==$('card').firstChild)return
+      const diff=doc.slots.map((s,i)=>{
+        const local=readSlot(i+1)
+        return (i+1)+(doc.active===i+1?' ✦ ':' · ')+(local?.p.name|| (local?'Exile':'Empty'))+' → '+(s?.p.name||(s?'Exile':'Empty'))
+      })
+      dialog('Replace all 8 slots?','<div id="archiveDiff"></div><p>Left is this device. Right is the file. Empty slots in the file clear local heroes. Each replaced hero gets one recovery copy.</p>',[
+        ['Cancel',again],['Replace all 8',()=>restoreArchive(doc,again)]])
+      for(const row of diff){
+        const line=document.createElement('span');line.textContent=row;$('archiveDiff').append(line)
+      }
+    }catch{if(menu===$('card').firstChild)dialog('Import stopped','<p>Choose an intact eight-slot backup. No characters were changed.</p>',[['Back',again]])}
+  }
+}
+function restoreArchive(doc,back){
+  // Stage in the inactive bank. Only the final pointer write changes the visible saves.
+  const next=bank===key+'-A'?key+'-B':key+'-A'
+  if(p)save()
+  try{
+    if(!canSave||(localStorage.getItem(bankKey)||key)!==bank)throw Error()
+    checkedArchive(doc)
+    for(let i=1;i<=slotCount;i++){
+      const target=i===1?next:next+'-slot-'+i
+      const old=readSlot(i)
+      localStorage.setItem(target+'-before-import',old?JSON.stringify(old):localStorage.getItem(backupKey(i))||'null')
+      localStorage.setItem(target,JSON.stringify(doc.slots[i-1]))
+    }
+    localStorage.setItem(next+'-active',String(doc.active))
+    localStorage.setItem(bankKey,next)
+  }catch{
+    for(let i=1;i<=slotCount;i++){
+      const target=i===1?next:next+'-slot-'+i
+      try{if(localStorage.getItem(bankKey)!==next){localStorage.removeItem(target);localStorage.removeItem(target+'-before-import')}}catch{}
+    }
+    return dialog('Import stopped','<p>Storage is full or the saves changed in another window. The active slots were not replaced.</p>',[['Back',back]])
+  }
+  bank=next;activeSlot=doc.active;saved=doc.slots[activeSlot-1]
+  p=null;draft=null;fx=[];shots=[];zones=[];notice='';expiry=0;accoladeUntil=0;saveTimer=0;clearInput()
+  dialog('Eight slots restored','<p>Active slot '+activeSlot+' · '+doc.slots.filter(Boolean).length+' characters</p>',[
+    ['View slots',()=>saveMenu(()=>show('home'))],['Title',()=>show('home')]])
 }

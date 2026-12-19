@@ -5,87 +5,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ashen Vow">
 <meta name="theme-color" content="#100e17"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <title>Ashen Vow</title>
-<style>
-*{box-sizing:border-box;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#100e17;color:#ffe9bf;overflow:hidden;font:16px Georgia,serif;position:fixed;inset:0}
-canvas{position:absolute;width:100%;height:100%;image-rendering:pixelated}
-#ui{position:absolute;inset:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));pointer-events:none}
-button{pointer-events:auto;font:inherit;color:inherit;background:#130f18c9;border:1px solid #d5ab736e;cursor:pointer;min-height:44px}
-button:active,.pressed{background:#a0633eaf!important}
-button:disabled{opacity:.42}
-#home{position:absolute;left:2%;width:41%;top:48%;transform:translateY(-50%);text-align:center;text-shadow:0 3px 14px #110c14}
-h1{font:normal min(9.4vw,16.3vh)/.91 'Times New Roman',serif;letter-spacing:.065em;margin:0;color:#ffedc8}
-h1 span{display:block;letter-spacing:.16em;padding-left:.14em;color:#eabe83}
-.rule{margin:2.8vh auto 5vh;display:flex;align-items:center;justify-content:center;gap:12px;width:70%;color:#e6ac64}
-.rule:before,.rule:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,#ce955a)}
-.rule:after{transform:rotate(180deg)}
-#home button{display:block;margin:auto;width:min(90%,310px);font:600 clamp(12px,1.55vw,17px) Georgia;letter-spacing:.12em;text-transform:uppercase}
-#start{height:clamp(46px,7.8vh,64px);background:linear-gradient(#892f29,#541b20);outline:1px solid #c79358;outline-offset:3px;border-color:#e3af7180;box-shadow:0 6px 24px #100815}
-#home #guide{border:none;background:none;margin-top:1.6vh;font-size:clamp(11px,1.25vw,14px);color:#e6c8a7}
-#status{position:absolute;bottom:5px;left:1%;font:600 10px system-ui;letter-spacing:.16em;text-transform:uppercase}
-#status:before{content:'◆';color:#efaf68;margin-right:8px}
-.round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center}
-#sound,#pause{position:absolute;right:0;top:0}
-[hidden]{display:none!important}
-#controls button{position:absolute;border-radius:50%;display:grid;place-items:center;align-content:center;gap:2px;background:#100e18aa;box-shadow:inset 0 0 0 3px #15111a85,0 2px 6px #0005;border-color:#eec58a99;font:600 10px system-ui;text-transform:uppercase;letter-spacing:.06em}
-svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#controls{--b:clamp(54px,16vh,82px)}
-.action{width:var(--b);height:var(--b)}
-#light{bottom:calc(var(--b)*.55);right:0}
-#heavy{bottom:calc(var(--b)*1.46);right:calc(var(--b)*.8)}
-#roll{bottom:0;right:calc(var(--b)*1.04)}
-#flask{bottom:calc(var(--b)*.84);right:calc(var(--b)*1.86)}
-#pad{width:calc(var(--b)*1.94);height:calc(var(--b)*1.94);border:1px solid #ffe4bb69;background:#15101a63;border-radius:50%;position:absolute;left:3%;bottom:5%;display:grid;place-items:center}
-#stick{width:44%;height:44%;border-radius:50%;background:#ffdfaa42;border:1px solid #ffe5bb99}
-#controls #rest{left:50%;transform:translateX(-50%);bottom:4%;border-radius:3px;padding:0 20px}
-#modal,#rotate{position:fixed;inset:0;background:#090914bc;display:grid;place-items:center;text-align:center;pointer-events:auto}
-article{width:min(87vw,530px);padding:clamp(10px,4vh,30px);border:1px solid #a87a50;background:linear-gradient(#271d24,#110f18);outline:1px solid #74503b;outline-offset:4px;font-size:clamp(13px,3.8vh,17px)}
-h2{font-weight:normal;letter-spacing:.08em;margin:0 0 2vh}
-article button{margin:3px;padding:0 13px}
-p{margin:2vh 0;line-height:1.35;color:#e3cdb3}
-#rotate{display:none;background:#130f18}
-@media(orientation:portrait){#rotate{display:grid}#home{width:90%}}
-@media(max-height:350px){.rule{margin:5px auto 13px}article{padding:7px}article button{min-height:37px}p{margin:5px}}
-#controls{--b:clamp(49px,14.7vh,81px)}
-#cast{right:calc(var(--b)*1.87);bottom:calc(var(--b)*1.94);color:#92ddff}
-#guard{right:calc(var(--b)*2.94);bottom:calc(var(--b)*.44)}
-#bag,#atlas{top:0;width:46px;height:46px}
-#bag{right:54px}#atlas{right:108px}
-.atlas{display:flex;align-items:center;justify-content:center;gap:14px}
-#chart{position:static;width:min(53vh,310px);height:min(53vh,310px)}
-article{width:min(88vw,610px);padding:clamp(7px,2.4vh,24px)}
-article button{padding:0 10px}
-#items button{min-height:40px}
-@media(max-height:400px){p,h2{margin:5px 0}article button{font-size:13px;margin:2px}}
-@media(max-aspect-ratio:3/2){#controls{--b:11vh}}
-.rule{font:600 clamp(10px,1.3vw,15px) Georgia;letter-spacing:.18em}
-.relics p{margin:1vh 0}
-#guard.pressed{border-color:#85ecff}
-@media(max-height:360px){#chart{width:48vh;height:48vh}.atlas p{line-height:1.15}}
-@media(max-height:420px){article{padding:7px}article button{min-height:39px;margin:2px;padding:0 8px}article p{font-size:13px;margin:5px}}
-#saves{position:absolute;right:56px;top:0;height:46px;padding:0 16px;border-radius:24px}
-#ride{left:4%;bottom:calc(6% + var(--b)*2)}
-#art{bottom:calc(var(--b)*1.61);right:calc(var(--b)*2.97);color:#ffc86b}
-.tailor{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0}
-#portrait{position:static;width:min(34vh,190px);height:auto;border:1px solid #97774e}
-#heroName{font:16px Georgia;color:#ffe9bf;background:#15121d;border:1px solid #97774e;padding:10px;width:min(36vw,230px);user-select:text;-webkit-user-select:text}
-#classes,#gifts{display:grid;grid-template-columns:repeat(4,1fr)}
-.selected{background:#793124;border-color:#ffc676}
-@media(max-height:360px){article button{min-height:34px}#classes button,#gifts button{padding:0 2px}}
-#slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:5px}
-#slots button{text-align:left;overflow:hidden;padding:4px 10px;min-height:clamp(42px,13vh,68px);border-radius:5px}
-#slots strong,#slots small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#slots strong{font-size:clamp(13px,3.8vh,17px)}
-#slots small{color:#d9bd9a;font:clamp(10px,3vh,13px) system-ui;margin-top:1px}
-#slots .current{border-color:#f8bc6f;background:#612821}
-#slots .empty{color:#cfb996;border-style:dashed}
-#slotName{overflow-wrap:anywhere}
-</style></head>
+<link rel="stylesheet" href="interface.css"></head>
 <body><canvas id="view"></canvas><div id="ui">
-<section id="home"><h1>ASHEN<span>VOW</span></h1><div class="rule">CROWNBOUND</div><button id="start">Begin Journey</button><button id="guide">How to play</button></section>
+<section id="home"><h1>ASHEN<span>VOW</span></h1><div class="rule">THE LONG VIGIL</div><button id="start">Begin Journey</button><button id="newHero">Create character</button><button id="guide">How to play</button></section>
 <div id="status">Preparing offline</div><button id="saves">Saves</button><button id="sound" class="round" aria-label="Toggle sound"></button>
 <input hidden type="file" id="saveFile" accept=".json,application/json">
 <div id="controls" hidden><div id="pad"><div id="stick"></div></div><button id="pause" class="round" aria-label="Pause">❚❚</button>
 <button id="bag">Gear</button><button id="atlas">Map</button><button id="ride" class="round">Ride</button><button id="art" class="action">Skill</button><button id="rest">✦ Rest</button></div><div id="modal" hidden><article id="card"></article></div>
 <div id="rotate"><div><h2>ASHEN VOW</h2>Turn your phone sideways to play</div></div></div>
-<script src="art.js"></script><script src="world.js"></script><script src="roads.js"></script><script src="campaign.js"></script><script src="game.js"></script><script src="saves.js"></script></body></html>
+<script src="art.js"></script><script src="scenery.js"></script><script src="world.js"></script><script src="roads.js"></script><script src="chronicle.js"></script><script src="expeditions.js"></script><script src="campaign.js"></script><script src="combat.js"></script><script src="vows.js"></script><script src="encounters.js"></script><script src="sound.js"></script><script src="game.js"></script><script src="spirits.js"></script><script src="sanctuary.js"></script><script src="saves.js"></script><script src="isles.js"></script><script src="travellers.js"></script></body></html>

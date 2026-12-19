@@ -1,8 +1,8 @@
-# Ashen Vow — Crownbound
+# Ashen Vow - The Long Vigil
 
 **[Play Ashen Vow on GitHub Pages](https://al3x-p3trov.github.io/ashen-vow/)**
 
-Explore six realms in a single-player action RPG built for landscape phones and desktop browsers. Choose from eight classes, hunt randomized rivals and uncover hidden roads. The game runs offline after the first load. Canvas draws the world and Web Audio generates the sounds.
+Explore six realms in a single-player action RPG built for landscape phones and desktop browsers. Choose from eight classes, hunt randomized rivals and uncover hidden roads. After setup and a successful offline check, you can play without a connection. Canvas draws the world and Web Audio generates the sounds.
 
 ## Character slots
 
@@ -10,21 +10,21 @@ Keep up to **eight characters** on the same device. Each slot has its own class,
 
 - **Create** — Open **Saves** on the title screen or in Pause. Select an empty slot and choose **Create hero**.
 - **Switch** — Open **Saves**, select a character and tap **Play hero**. The game saves the current character before switching. **Continue** resumes your last active slot.
-- **Back up** — Select a character and choose **Export Save**. Each file contains one hero. To bring a hero from a different device without replacing anyone, import into an empty slot.
+- **Back up** - For one hero, select it and choose **Export Save**. For the entire roster, choose **Saves > All 8 slots > Export all**.
 - **Recover** — **Clear slot** requires confirmation. Select the same slot and choose **Restore previous** to recover its last cleared or replaced character. Each slot keeps one recovery copy.
 
 Slots are local to the browser or installed web app. Switching on the same device works offline without file transfers. Clearing website data removes local slots and recovery copies.
 
 ## Hosting
 
-Use this folder as the root of a GitHub Pages repository. Put index.html alongside sw.js, manifest.json, both PNG icons and all JavaScript files. In repository Settings → Pages, publish from the main branch and root folder. The relative paths also support hosting the complete folder under an existing Pages site.
+Use this folder as the root of a GitHub Pages repository. Put index.html alongside sw.js, manifest.json, both PNG icons, interface.css and all JavaScript files. In repository Settings → Pages, publish from the main branch and root folder. The relative paths also support hosting the complete folder under an existing Pages site.
 
-Opening index.html directly can preview the game. Service workers need HTTPS or localhost. For local testing, run `python -m http.server 8000 --bind 127.0.0.1` from this folder and open http://localhost:8000/ on that computer.
+Opening `index.html` directly is a file preview, not an installed PWA test. The preview can display **Offline ready** without a service worker; do not use that badge to verify the iPhone installation. Service workers need HTTPS or localhost. For local testing, run `python -m http.server 8000 --bind 127.0.0.1` from this folder and open http://localhost:8000/ on that computer.
 
 ## Before your flight
 
 1. While online, open [Ashen Vow](https://al3x-p3trov.github.io/ashen-vow/) in Safari. Use Share → Add to Home Screen. Enable Open as Web App if offered.
-2. Launch from the new icon while still online. Rotate to landscape and wait for **Offline ready**. Start your game here. Treat the Home Screen installation and Safari tab as separate saves.
+2. Launch from the new icon while still online. Rotate to landscape and wait for **Offline ready**. Start your game here. Treat the Home Screen installation and Safari tab as separate saves. If the title on the hosted build differs from this README, it may be serving an earlier release.
 3. Pause, return to the title, close the app, enable Airplane Mode and turn Wi-Fi off. Reopen from the icon and verify Continue works before leaving coverage.
 4. Keep that installation and its website data. The save and game cache are local. Clearing data, removing the app or device storage eviction can lose progress or require an online reload. No cloud backup.
 
@@ -36,20 +36,20 @@ Walk up to a hollow diamond and tap the flame or press E once. Claiming it sets 
 
 Walk over cyan treasure to pick it up. A pike lies east of the starting flame in the Ashlands. Gear lets you switch weapons, shields and spells. Duplicates become ore. Spend ore and runes at the forge for up to eight upgrades per weapon. Clear the enemies from a gold star chamber and stand at its center for a permanent relic.
 
-Roll when the melee warning turns white. A roll can cancel an attack and protects you throughout its 0.36 second animation. The following 0.10 seconds are vulnerable recovery. Hold Guard to block with stamina. Spells consume regenerating blue focus. Mind raises focus and spell power.
+Roll when the melee warning turns white. A roll can cancel an attack and protects you throughout its 0.36 second animation. The following 0.10 seconds are vulnerable recovery. Hold Heavy to unleash a stance-breaking charged blow, or tap Light near a stance-broken foe for a critical riposte. Time Guard right on impact to deflect without chip damage, or tap Heavy immediately after blocking for a Guard Counter. Spells consume regenerating blue focus (hold Cast or press C to cycle attuned spells and zero-focus tools).
 
 | Action | Key |
 | --- | --- |
 | Move | WASD or arrows |
-| Light / heavy attack | J / K |
+| Light / heavy (hold to charge) | J / K |
 | Roll | Space |
-| Guard | Hold L |
-| Cast | Q |
-| Heal | F |
-| Class skill | B |
+| Guard / timed deflect | Hold L |
+| Cast / hold to cycle spell or tool | Q (or C) |
+| Heal & Wondrous Vial | F |
+| Battle Vow / class skill | B |
 | Ride / walk | R |
 | Roads | T |
-| Touch flame / rest | E |
+| Interact / rest / summon Echo | E |
 | Gear / map | I / M |
 | Pause / back | Esc |
 
@@ -69,9 +69,15 @@ Golden seeds are placed by hand and can be collected once per journey. Choose Fl
 
 Open the journal from Pause to reread notes and follow story clues. The last story gate needs more than two wardens. If you have no discovered flame in an earlier realm, use Road back while resting to return to its entrance. Optional challenges are marked with skulls. Leaving an optional arena resets that fight.
 
-Six Crowns saves on this same device and origin upgrade automatically. Look for CROWNBOUND on the title screen. If you still see the previous title, let the update finish online and reopen the game. Keep website data intact.
+Six Crowns saves on this same device and origin upgrade automatically. The current local build shows **THE LONG VIGIL** on the title screen. If you expect an update on a hosted copy, let it finish online and reopen the game. Keep website data intact.
 
-## Transfer a journey
+## Back up or transfer all eight slots
+
+1. Open **Saves > All 8 slots > Export all**. Keep the dated JSON file outside the game. On supported phones, **Share all / Save to Files** opens the system share sheet. The file includes all eight slots and which slot is active; recovery copies stay on the original device.
+2. Save the file locally on the receiving device. On iPhone, open Ashen Vow from its Home Screen icon, then go to **Saves > All 8 slots > Import all** and pick the JSON file.
+3. Compare the device's roster (left) with the backup (right). **Replace all 8** replaces the whole roster, including clearing a local hero if that slot is empty in the backup. Export the receiving roster first if you want to keep it. The game keeps one local recovery copy of each replaced hero; the import does not merge saves.
+
+## Transfer one journey
 
 1. Open **Saves** on the title screen or in Pause. Select the hero and choose **Export Save** to download a dated JSON file. On supported phones, **Share / Save to Files** opens the system share sheet.
 2. Move the file to the other device. For offline use, keep a downloaded copy in local storage.
@@ -82,4 +88,4 @@ Transfers are manual. Saves do not merge. Export again from the device you last 
 
 ## Updating
 
-Increment the cache version in sw.js with each release. Keep the localStorage key stable for compatible saves. Deploy the changed files together, then open online to allow the new worker to install and reopen before flying.
+Keep the release label in `game.js` and the cache version in `sw.js` in sync. Keep the localStorage key stable for compatible saves. Deploy the changed files together, then open online to allow the new worker to install and reopen before flying.

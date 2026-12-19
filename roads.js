@@ -26,14 +26,6 @@ const chapters=[
 ['The seventh seat','Six nameless graves. Six black seals. There is a place in the west where their owners may sit together again.'],
 ['A letter never sent','Father, if the sun returns, you must let it burn the house. I was never in there. I was outside all along.']]
 const echoes=['Ashlands · southwest corner','Drowned Abbey · eastern edge, second row from the south','Thornwild · northwest corner']
-const extraArms=[
-['Hookblade',34,63,2.1,.39,18,'Heavy swings pull lesser foes'],
-['Reed bow',27,210,.15,.46,15,'Heavy shot fires three arrows'],
-['Thorn whip',28,86,1.04,.42,17,'Every third hit ruptures'],
-['Glass foil',33,74,.49,.32,13,'Restores focus on hit'],
-['Anvil axe',59,61,1.72,.69,28,'Crushes shields'],
-['Dusk staff',35,70,1.26,.51,20,'Scales with Mind · heavy fires a bolt'],
-['Starless',68,79,2,.48,18,'Heavy releases a ring of fire']]
 function prepareHero(){
 p.seeds??=0;p.capacity??=4;p.potency??=0;p.notes??=[];p.echoes??=[]
 while(p.up.length<weapons.length)p.up.push(0)
@@ -44,15 +36,27 @@ if(!p.regions[2].won)return 'The old instruments are silent.'
 if(p.echoes.length===3)return 'Three instruments sing together.'
 return 'Follow the sound · '+echoes.find((_,i)=>!p.echoes.includes(i))
 }
-function journal(index=p.notes.length-1){
-let page=chapters[p.notes[index]],n=p.notes.length
-dialog(page?page[0]:'Field journal','<p>'+(page?page[1]:'Look for scraps of parchment on the roads.')+'</p><p>'+quest()+'</p><p>'+n+'/24 notes · '+p.regions.filter(r=>r.exile).length+'/6 black seals</p>',[['Previous',()=>journal((index+n-1)%n),n<2],['Next',()=>journal((index+1)%n),n<2],['Back',pause]])
+function journal(){
+  let lead=trip()?isStory()?chapter()[5]:isErrand()?errandStory(trip().i-10)[2]:isles()?trip().i===8?letters[zone][trip().d]:'Something is waiting in the north.':'Follow the marks on your map.':current().won?'The way out of this realm stands open.':!storyReady()?'Open Roads to choose a story. Two roads and two wardens bar the northern ring.':echoesMissing()?quest():'Seek the red diamonds on the map, then the northern ring.'
+  let opts=[['Notes · '+p.notes.length,()=>readLog(0)],['Recordings · '+p.readings.length,()=>readLog(1)],['Travellers',()=>companions(journal)],['Back',pause]]
+  dialog('Field journal','<p class="kit">'+(trip()?trailTitle():realms[zone][0])+' · '+objective()+'</p>'+
+    '<p>'+lead+'</p><p>'+quest()+'</p><p>'+p.regions.filter(r=>r.exile).length+'/6 black seals · '+p.feats.length+' achievements</p>',opts)
+}
+function readLog(tab,index){
+  const list=tab?p.readings:p.notes,n=list.length
+  index??=n-1
+  let page=tab?n&&recordedPage(list[index]):chapters[list[index]]
+  let title=page?page[0]:tab?'Field recordings':'Field notes'
+  let body=page?page[1]:tab?'Every chapter has a recording at its second location. Look for cream paper on your map.':'Look for parchment in the open realms.'
+  dialog(title,'<p>'+body+'</p><p>'+(page?(tab?page[2]:realms[Math.floor(list[index]/4)][0])+' · '+(index+1)+'/'+n:'')+'</p>',[
+    ['Previous',()=>readLog(tab,(index+n-1)%n),n<2],['Next',()=>readLog(tab,(index+1)%n),n<2],['Back',journal]])
 }
 function flasks(){
 let cost=p.capacity-2,heal=3+p.potency
-dialog('Flask keeper','<p>Golden seeds · '+p.seeds+'</p><p>'+p.capacity+' charges · Each restores '+(55+p.potency*10)+'% of health</p>',[
-[p.capacity===10?'Capacity full':'+1 charge · '+cost+' seeds',()=>{p.seeds-=cost;p.capacity++;p.flasks=p.capacity;save();flasks()},p.capacity>=10||p.seeds<cost],
-[p.potency===3?'Healing full':'+10% healing · '+heal+' seeds',()=>{p.seeds-=heal;p.potency++;save();flasks()},p.potency>=3||p.seeds<heal],
+dialog('Flask keeper','<p>Golden seeds · '+p.seeds+'</p><p>'+p.capacity+' charges · Each restores '+flaskPower()+'% of health</p>',[
+[p.capacity>=flaskLimit()?p.capacity>=10?'Capacity full':'Defeat another ruler':'+1 charge · '+cost+' seeds',()=>{p.seeds-=cost;p.capacity++;p.flasks=p.capacity;save();flasks()},p.capacity>=flaskLimit()||p.seeds<cost],
+[p.potency===3?'Healing full':'+6% healing · '+heal+' seeds',()=>{p.seeds-=heal;p.potency++;save();flasks()},p.potency>=3||p.seeds<heal],
+['Wondrous vial',()=>vialMenu(flasks)],
 ['Back',level]])
 }
 let finds=[]
@@ -89,9 +93,9 @@ dialog(['The ash flute','The drowned bell','The thorn harp'][zone],'<p>A familia
 if(a.kind==='altar'){p.star=true;pickup(31);dialog('The seventh seat','<p>Six shadows kneel. The blade they guarded is yours.</p>',[['Continue',play]])}
 tone(740,.5,'sine',1120);burst(a,'#ffde72');save()
 }
-function byDoor(){return !trip()&&!current().open&&D(p,{x:220,y:467})<34}
+function byDoor(){return !trip()&&!current().open&&D(p,{x:220,y:467})<=49}
 function unseal(){
-current().open=true;build();roadEnemies();tone(92,1);say('A draught from the north',3);save()
+current().open=true;build();roadEnemies();refreshPrompt();tone(92,1);say('A draught from the north',3);save()
 }
 function drawRoad(){
 for(let a of finds){
@@ -109,24 +113,26 @@ else label(({door:'◊',arm:'†',echo:'♫',altar:'♛'})[kind],x,y+4,kind==='d
 // Boss phases are locked at health thresholds. The windup is always visible after a change.
 function inRing(a){return p.y<398&&Math.abs(p.x-a.hx)<200}
 function inactive(a){return a.boss&&(!inRing(a)||!a.side&&sealed())}
-function stages(a){return a.rival?(trip().i>=2?3:2):a.side?3:[2,2,2,3,3,3][zone]}
+function stages(a){return a.rival&&trip().i===9?4:a.rival?(trip().i>=2||zone>=3&&trip().d>=5?3:2):a.side?3:[2,2,3,3,3,4][zone]}
 function phaseShift(a){
 let n=stages(a),next=a.max*(n-a.phase)/n
 if(a.phase>=n||a.hp>next)return false
-a.hp=Math.ceil(next);a.phase++;a.step=0;a.state='recover';a.timer=1.1;a.shroud=1;a.swing=0;a.frozen=0
+a.hp=Math.ceil(next);a.phase++;a.step=0;a.state='recover';a.timer=1.1;a.shroud=1;a.swing=0;a.frozen=0;a.openRiposte=0;a.poise=0
 shots=[];zones=[];burst(a,accent);tone(90,1,'triangle',300)
-say('Phase '+a.phase+' · '+(a.side?outcasts[zone]:realms[zone][1]),1.2)
+say('Phase '+a.phase+' · '+(a.rival?.name||(a.side?outcasts[zone]:realms[zone][1])),1.2)
 return true
 }
 function rotation(a){
 let base=a.rival?a.rival.moves.join(' '):realms[zone][5]
-if(a.side)base=['rush fan sweep','rain orbit lance','blink rush sweep','orbit fan rain','lance nova rush','blink rain orbit'][zone]
-if(a.phase>1)base=['orbit rush','rain blink','fan lance','blink nova','orbit sweep','rain fan'][zone]+' '+base
+if(a.side)base=['rush fan ember sweep','rain chime orbit lance','blink briar rush sweep','orbit cross fan rain','lance quake nova rush','blink rain crown orbit'][zone]
+if(a.phase===4)base='spiral crown quake '+base
+if(a.phase>1)base=['ember orbit rush','ebb rain blink','briar fan lance','cross blink nova','quake orbit sweep','spiral rain fan'][zone]+' '+base
 if(a.phase>2)base='blink rush orbit '+base+' rain nova'
 return base.split(' ')
 }
 function bossHazards(a,power){
 if(!a.boss)return
+if(a.rival&&trip().i===9){seventhVoice(a,power);return}
 if((a.side||a.rival&&a.rival.trait==='Tempest')&&a.step%3===1){
 let t=angle(a,p),d=a.wind+.46
 function warn(x,y,r,delay){zones.push({x,y,r,t:delay,max:delay,power:power*.78})}
@@ -166,7 +172,7 @@ zones.push({x:p.x+Math.cos(t)*offset,y:p.y+Math.sin(t)*offset,r:32,t:delay,max:d
 function roadEnemies(){
 let r=current()
 function extra(i,kind,x,y){
-let boss=kind==='boss',max=boss?4400+zone*980:180+zone*60
+let boss=kind==='boss',max=boss?5400+zone*3190:210+zone*112
 enemies.push({i,kind,ward:false,x,y,hx:x,hy:y,max,hp:max,boss,big:!boss,side:boss,phase:1,dir:1.6,state:'patrol',timer:0,flash:0,swing:0,step:0,frozen:0})
 }
 if(!r.exile&&!enemies.some(a=>a.side))extra(24,'boss',1580,210)
@@ -195,7 +201,7 @@ case 4:rect(x,y,3,3,'#211b18');rect(x,y,2,1,'#fbc878');break
 case 5:disk(x,y,1,'#ffbde990');break
 }
 }
-for(let i=0;i<20;i++){
+for(let i=0;i<ringSite();i++){
 let {x,y}=nodes[i]
 ctx.save();ctx.translate(x,y)
 ctx.strokeStyle=C+'66';ctx.lineWidth=1

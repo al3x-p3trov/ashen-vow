@@ -1,4 +1,9 @@
-const $=id=>document.getElementById(id),canvas=$('view'),ctx=canvas.getContext('2d',{alpha:false})
+const $=id=>document.getElementById(id),canvas=$('view'),screenCtx=canvas.getContext('2d',{alpha:false})
+let ctx=screenCtx
+function paintInto(context,fn){
+  const previous=ctx
+  try{ctx=context;fn()}finally{ctx=previous}
+}
 let W,H,time=0,scene
 function seed(n){return ()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))}
@@ -89,3 +94,89 @@ function titleArt(){if(!scene)landscape();ctx.drawImage(scene,0,0);for(let i=1;i
 let x=(i*167+time*(4+i%5))%W,y=H-((i*97+time*(6+i%13))%H)
 rect(x+4*Math.sin(time+i),y,1,i%3?1:2,'#ff995699')
 }}
+
+// Telegraph the actual danger area. Rings leave the centre clear until a separate strike.
+function zoneWarning(z){
+  const inner=z.inner||0,progress=Math.max(0,Math.min(1,1-z.t/z.max)),friendly=z.friendly
+  const faint=friendly?'#68caff32':'#ed311a36',strong=friendly?'#b3ffff44':'#ec5d2860'
+  function ring(radius,color){
+    ctx.beginPath();ctx.arc(z.x,z.y,radius,0,Math.PI*2)
+    if(inner){ctx.moveTo(z.x+inner,z.y);ctx.arc(z.x,z.y,inner,0,Math.PI*2,true)}
+    ctx.fillStyle=color;ctx.fill()
+  }
+  ctx.save()
+  ring(z.r,faint);ring(inner+(z.r-inner)*progress,strong)
+  ctx.strokeStyle=friendly?'#9dfbff':z.t<=.32?'#fff5ce':'#ff8853'
+  ctx.lineWidth=z.t<.32?2:1.2
+  for(let r of inner?[inner,z.r]:[z.r]){ctx.beginPath();ctx.arc(z.x,z.y,r,0,Math.PI*2);ctx.stroke()}
+  if(!friendly&&z.t<=.32&&D(p,z)>=inner&&D(p,z)<z.r&&!p.roll)label('ROLL',p.x,p.y+23,10)
+  ctx.restore()
+}
+function windWarning(a){
+  const type=a.type
+  if(areaMoves.has(type))return
+  const progress=Math.max(0,Math.min(1,1-a.timer/a.wind)),line=a.timer<=.32?'#fff7dd':'#ffb65c'
+  if(type==='blink'){
+    if(Number.isFinite(a.toX)){
+      ctx.beginPath();ctx.arc(a.toX,a.toY,15,0,Math.PI*2);ctx.strokeStyle=line;ctx.stroke()
+      disk(a.toX,a.toY,progress*9,'#dab0ff88')
+    }
+    return
+  }
+  if(meleeMoves.has(type)){
+    sector(a,a.range,a.half,'#ff331c40','#ff996c')
+    sector(a,a.range*progress,a.half,'#ff2b2069',line)
+    if(a.timer<=.32&&arcHit(a,p,a.range+5,a.half)&&!p.roll)label('ROLL',p.x,p.y+22,10,'white')
+    return
+  }
+  const rage=a.boss&&a.phase>1,n=type==='arrow'||type==='snipe'?1:type==='fan'?rage?7:5:rage?16:12
+  for(let j=0;j<n;j++){
+    const t=a.dir+(type==='orbit'||type==='spiral'?j*2*Math.PI/n:(j-(n-1)/2)*.24)
+    ctx.beginPath();ctx.moveTo(a.x,a.y)
+    ctx.lineTo(a.x+Math.cos(t)*a.range,a.y+Math.sin(t)*a.range)
+    ctx.strokeStyle='#ff623c55';ctx.lineWidth=3;ctx.stroke()
+    ctx.beginPath();ctx.moveTo(a.x,a.y)
+    ctx.lineTo(a.x+Math.cos(t)*a.range*progress,a.y+Math.sin(t)*a.range*progress)
+    ctx.lineWidth=1.1;ctx.strokeStyle=line;ctx.stroke()
+  }
+}
+function specialist(a,cape,metal){
+  const type=a.kind
+  if(type==='cinder'||type==='tollkeeper'||type==='bulwark'||type==='eater'){
+    rect(-8,-27,15,6,metal);rect(-6,-24,12,2,'#241622')
+    for(let d of [-1,1])poly(cape,d*8,-10,d*6,-21,d*12,-24,d*11,-14,d*14,-8)
+    if(type==='cinder')for(let i=-6;i<=6;i+=4)poly('#ff8c35',i,-26,i+1,-30-Math.sin(time*7+i)*3,i+3,-26)
+    if(type==='tollkeeper'){rect(-8,-28,16,2,'#fff2a1');disk(0,-32,4,'#c89a5f');disk(0,-32,2,'#553e33')}
+    if(type==='bulwark'){rect(-11,-20,10,19,'#262531');rect(-10,-19,8,17,'#99714a');rect(-8,-18,2,15,'#eebe6d')}
+    if(type==='eater')for(let d of [-1,1])poly('#b190ff',d*6,-21,d*11,-37,d*3,-28)
+  }
+  if(['siren','shade','prism','herald','mortar'].includes(type)){
+    poly(cape,-9,-18,-7,-29,-1,-36,7,-24,5,-27,-3,-26)
+    for(let d of [-1,1])poly(cape,d*4,-16,d*9,-19,d*13,1,d*5,-4)
+    if(type==='prism'||type==='herald')for(let j=0;j<3;j++){
+      let t=time*2+Math.PI*2*j/3,x=Math.cos(t)*13,y=-22+Math.sin(t)*7
+      poly(accent,x-2,y,x,y-5,x+2,y,x,y+4)
+    }
+    if(type==='mortar'){rect(2,-17,13,9,'#27212b');rect(3,-16,11,4,'#966f55');rect(12,-18,3,11,'#ebaa5a')}
+  }
+  if(['duelist','mantis','thornbow'].includes(type)){
+    poly(cape,-5,-25,-14,-32,-14,-28,-20,-34,-15,-24,4,-21)
+    poly(metal,-6,-12,-15,-24,-14,-12,-6,-8)
+    if(type==='mantis')for(let d of [-1,1])poly('#daefa1',d*4,-26,d*12,-35,d*6,-23)
+  }
+}
+function forgedArm(type,metal){
+  const tint=['#ff843c','#ceaa71','#4de4f4','#bce2ef','#dba3ef','#aace56','#d5d0ff','#e793ff','#ffaf49','#f1be62','#8b81f0','#ffd885'][type-12]
+  rect(-1,-18,2,22,'#97744b')
+  if(type===12||type===17){poly(tint,-5,-24,10,-22,14,-10,2,-13,-5,-19);rect(-2,-22,5,7,metal)}
+  else if(type===13){disk(3,-21,6,tint);disk(4,-20,4,'#282434');rect(0,-19,1,16,tint)}
+  else if(type===14||type===15){rect(-1,-28,2,33,metal);poly(tint,-1,-24,0,-36,6,-21,1,-25,0,-21)}
+  else if(type===16){for(let d of [-1,1])poly(tint,d*2,0,d*6,-17,d*5,-3)}
+  else if(type===18||type===23){poly(tint,-2,-1,-4,-16,0,-29,3,-15,2,-1);rect(-6,-4,12,2,metal)}
+  else if(type===21){poly(tint,-5,-21,6,-5,-4,13,1,-4);rect(-5,-19,1,32,metal)}
+  else{
+    if(type===20)for(let j=0;j<4;j++)disk(j*3,-16-j,1.3,metal)
+    let x=type===20?11:0
+    disk(x,-21,5,tint);disk(x,-21,3,'#463c4d');rect(x-1,-23,2,4,'#fffec7')
+  }
+}

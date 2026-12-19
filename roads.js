@@ -89,7 +89,7 @@ dialog(['The ash flute','The drowned bell','The thorn harp'][zone],'<p>A familia
 if(a.kind==='altar'){p.star=true;pickup(31);dialog('The seventh seat','<p>Six shadows kneel. The blade they guarded is yours.</p>',[['Continue',play]])}
 tone(740,.5,'sine',1120);burst(a,'#ffde72');save()
 }
-function byDoor(){return !current().open&&D(p,{x:220,y:467})<34}
+function byDoor(){return !trip()&&!current().open&&D(p,{x:220,y:467})<34}
 function unseal(){
 current().open=true;build();roadEnemies();tone(92,1);say('A draught from the north',3);save()
 }
@@ -109,7 +109,7 @@ else label(({door:'◊',arm:'†',echo:'♫',altar:'♛'})[kind],x,y+4,kind==='d
 // Boss phases are locked at health thresholds. The windup is always visible after a change.
 function inRing(a){return p.y<398&&Math.abs(p.x-a.hx)<200}
 function inactive(a){return a.boss&&(!inRing(a)||!a.side&&sealed())}
-function stages(a){return a.side?3:[1,2,2,2,3,3][zone]}
+function stages(a){return a.rival?(trip().i>=2?3:2):a.side?3:[2,2,2,3,3,3][zone]}
 function phaseShift(a){
 let n=stages(a),next=a.max*(n-a.phase)/n
 if(a.phase>=n||a.hp>next)return false
@@ -119,7 +119,7 @@ say('Phase '+a.phase+' · '+(a.side?outcasts[zone]:realms[zone][1]),1.2)
 return true
 }
 function rotation(a){
-let base=realms[zone][5]
+let base=a.rival?a.rival.moves.join(' '):realms[zone][5]
 if(a.side)base=['rush fan sweep','rain orbit lance','blink rush sweep','orbit fan rain','lance nova rush','blink rain orbit'][zone]
 if(a.phase>1)base=['orbit rush','rain blink','fan lance','blink nova','orbit sweep','rain fan'][zone]+' '+base
 if(a.phase>2)base='blink rush orbit '+base+' rain nova'
@@ -127,7 +127,7 @@ return base.split(' ')
 }
 function bossHazards(a,power){
 if(!a.boss)return
-if(a.side&&a.step%3===1){
+if((a.side||a.rival&&a.rival.trait==='Tempest')&&a.step%3===1){
 let t=angle(a,p),d=a.wind+.46
 function warn(x,y,r,delay){zones.push({x,y,r,t:delay,max:delay,power:power*.78})}
 switch(zone){
@@ -153,6 +153,7 @@ break
 }
 return
 }
+if(a.rival?.trait==='Hollow')zones.push({x:p.x,y:p.y,r:49,t:1.55,max:1.55,power:power*.75})
 if(a.phase<2)return
 if(a.step%2===0||a.phase===3){
 let n=a.phase===3?3:1
@@ -210,4 +211,3 @@ if(zone===5)poly('#e0496a66',0,-33,3,-11,-3,-11)
 ctx.restore()
 }
 }
-

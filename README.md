@@ -1,10 +1,10 @@
-# Ashen Vow — The Lost Roads
+# Ashen Vow — Crownbound
 
 A single-player, top-down action RPG. All game art is drawn in Canvas and all sound is synthesized with Web Audio. No package install, build tools, accounts or external services are needed to play.
 
-## Publish later
+## Hosting
 
-Use this folder as the root of a GitHub Pages repository. Put index.html alongside sw.js, manifest.json, both PNG icons and all three game scripts. In repository Settings → Pages, publish from the main branch and root folder. The relative paths also support hosting the complete folder under an existing Pages site.
+Use this folder as the root of a GitHub Pages repository. Put index.html alongside sw.js, manifest.json, both PNG icons and all JavaScript files. In repository Settings → Pages, publish from the main branch and root folder. The relative paths also support hosting the complete folder under an existing Pages site.
 
 Opening index.html directly can preview the game. Service workers need HTTPS or localhost. For local testing, run `python -m http.server 8000 --bind 127.0.0.1` from this folder and open http://localhost:8000/ on that computer.
 
@@ -17,7 +17,7 @@ Opening index.html directly can preview the game. Service workers need HTTPS or 
 
 ## Play
 
-Each of the six realms has 25 rooms including hidden spaces, three flames and a northern arena. Defeat the two wardens marked with red diamonds to open the arena. After a boss victory you can enter the next realm immediately or use the onward option at a flame later.
+Each of the six realms has 25 rooms including hidden spaces, three flames and a northern arena. Complete both story roads and defeat the two wardens marked with red diamonds to unlock the northern arena. Follow the journal clues for the final gate. After a boss victory you can enter the next realm immediately or use the onward option at a flame later.
 
 Walk up to a hollow diamond and tap the flame or press E once. Claiming it sets your checkpoint without refreshing foes. Tap again to rest, restore your flasks, level up, forge or travel. Tap a discovered gold flame on the map for local travel. Choose Fast travel for other realms. Warping also rests your character and resets common enemies. Your old rune pile stays in its original realm until collected or replaced on death.
 
@@ -33,11 +33,22 @@ Roll when the melee warning turns white. A roll can cancel an attack and protect
 | Guard | Hold L |
 | Cast | Q |
 | Heal | F |
+| Class skill | B |
+| Ride / walk | R |
+| Roads | T |
 | Touch flame / rest | E |
 | Gear / map | I / M |
 | Pause / back | Esc |
 
 The original save is kept under its own storage key. On the first Continue, the new campaign imports your stats, carried runes and dropped runes. It starts at the entrance of the Ashlands or the Drowned Abbey if the original Regent was defeated. Previous positions and common enemy states reset to fit the new maps. The new campaign has one save slot.
+
+## Crownbound
+
+Choose a name, cloak, helmet, class and starting gift. Returning heroes can choose a class once from **Pause → Hero**. This adds equipment and stats to your existing save. Export a copy before creating a different hero.
+
+Visit **Pause → Roads** or use the map or flame menu. Each realm has two three-depth story roads and six two-depth optional hunts. Follow numbered markers to defeat sentinels, clear rooms, find pages or light beacons in order. When all objectives are complete, head north. Return through Roads to leave early. Marked objectives persist. Fallen runes remain on the depth where you died.
+
+Each of the first three hunts unlocks a paired stronghold. Earn charms from hunts and equip one through Hero. The six overworld skull challenges remain separate. Each journey generates its own roads and rivals. Your exported file carries that world with you.
 
 ## The Lost Roads
 
@@ -45,7 +56,7 @@ Golden seeds are placed by hand and can be collected once per journey. Choose Fl
 
 Open the journal from Pause to reread notes and follow story clues. The last story gate needs more than two wardens. If you have no discovered flame in an earlier realm, use Road back while resting to return to its entrance. Optional challenges are marked with skulls. Leaving an optional arena resets that fight.
 
-Six Crowns saves on this same device and origin upgrade automatically. Look for THE LOST ROADS on the title screen. If you still see the previous title, let the update finish online and reopen the game. Keep website data intact.
+Six Crowns saves on this same device and origin upgrade automatically. Look for CROWNBOUND on the title screen. If you still see the previous title, let the update finish online and reopen the game. Keep website data intact.
 
 ## Transfer a journey
 
@@ -59,7 +70,3 @@ Transfers are manual. Saves do not merge. Export again from the device you last 
 ## Updating
 
 Increment the cache version in sw.js with each release. Keep the localStorage key stable for compatible saves. Deploy the changed files together, then open online to allow the new worker to install and reopen before flying.
-
-
-
-

@@ -21,7 +21,21 @@ function validateJourney(s){
   })
   check(!h.pending||numbers(h.pending,'t')&&typeof h.pending.heavy==='boolean')
   check(Array.isArray(h.regions)&&h.regions.length===realms.length)
-  for(const r of h.regions){
+  if(h.role!==undefined){
+    check(integer(h.role,7)&&integer(h.dye,5)&&integer(h.helm,2)&&typeof h.name==='string'&&h.name.length<=18)
+  }
+  if(h.trails!==undefined){
+    check(integer(h.seed,2147483647)&&list(h.trophies,7)&&(!('charm' in h)||integer(h.charm,7)))
+    check(h.trails&&typeof h.trails==='object'&&!Array.isArray(h.trails))
+    for(const [k,v] of Object.entries(h.trails)){
+      check(/^[0-5]-[0-7]-[0-2]$/.test(k)&&list(v.marks,19)&&Array.isArray(v.items))
+    }
+  }
+  if(h.trip){
+    check(integer(h.trip.i,7)&&integer(h.trip.d,depths(h.trip.i)-1)&&integer(h.returnFire,2))
+    check(h.trails[s.zone+'-'+h.trip.i+'-'+h.trip.d])
+  }
+  for(const r of [...h.regions,...Object.values(h.trails||{})]){
     check(typeof r.won==='boolean'&&list(r.seals,19)&&list(r.lit,2))
     check(r.taken===undefined||Array.isArray(r.taken)&&r.taken.every(v=>typeof v==='string'))
     if(r.items!==null)check(Array.isArray(r.items)&&r.items.every(a=>position(a)&&
@@ -35,6 +49,8 @@ function validateJourney(s){
     check(['soldier','hound','archer','brute','lancer','mage','guard','boss'].includes(a.kind))
     check(['patrol','chase','wind','recover'].includes(a.state))
     if(a.boss)check(integer(a.phase,3)&&a.phase>=1)
+    if(a.rival)check(h.trip&&a.boss&&integer(a.rival.form,5)&&typeof a.rival.name==='string'&&
+      Array.isArray(a.rival.moves)&&a.rival.moves.length===4&&a.rival.moves.every(m=>['rush','lance','sweep','orbit','fan','rain','nova','blink'].includes(m)))
     if(a.state==='wind')check(numbers(a,'range half wind')&&a.range>0&&a.wind>0)
   }
   check(Array.isArray(s.shots)&&s.shots.every(a=>numbers(a,'x y dir speed power t')))
@@ -45,12 +61,13 @@ function validateJourney(s){
 
 function saveSummary(s){
   const h=s.p
-  return realms[s.zone][0]+' · Level '+(1+h.v+h.e+h.s+h.m)+' · '+h.runes+' runes · '+h.regions.filter(r=>r.won).length+'/6 crowns'
+  const place=h.trip?roadNames[s.zone][h.trip.i]+' · Depth '+(h.trip.d+1):realms[s.zone][0]
+  return (h.role===undefined?'':callings[h.role][0]+' · ')+place+' · Level '+(1+h.v+h.e+h.s+h.m)+' · '+h.runes+' runes · '+h.regions.filter(r=>r.won).length+'/6 crowns'
 }
 
 function makeFile(){
   const stamp=new Date().toISOString()
-  const data=JSON.stringify({game:'Ashen Vow',version:1,exportedAt:stamp,journey:saved})
+  const data=JSON.stringify({game:'Ashen Vow',version:2,exportedAt:stamp,journey:saved})
   return new File([data],'Ashen-Vow-'+stamp.slice(0,19).replace(/:/g,'-')+'.json',{type:'application/json'})
 }
 
@@ -89,7 +106,7 @@ function saveMenu(back){
       if(chosen.size>4*1024*1024)throw Error()
       const doc=JSON.parse(await chosen.text())
       if($('card').firstChild!==menu)return
-      if(doc.game!=='Ashen Vow'||doc.version!==1)throw Error()
+      if(doc.game!=='Ashen Vow'||![1,2].includes(doc.version))throw Error()
       preview(validateJourney(doc.journey),again,false)
     }catch{
       if($('card').firstChild===menu)dialog('Cannot import','<p>Choose an original Ashen Vow save file from a compatible version. Your progress is unchanged.</p>',[['Back',again]])

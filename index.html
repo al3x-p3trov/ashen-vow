@@ -64,19 +64,20 @@ article button{padding:0 10px}
 @media(max-height:360px){#chart{width:48vh;height:48vh}.atlas p{line-height:1.15}}
 @media(max-height:420px){article{padding:7px}article button{min-height:39px;margin:2px;padding:0 8px}article p{font-size:13px;margin:5px}}
 #saves{position:absolute;right:56px;top:0;height:46px;padding:0 16px;border-radius:24px}
+#ride{left:4%;bottom:calc(6% + var(--b)*2)}
+#art{bottom:calc(var(--b)*1.61);right:calc(var(--b)*2.97);color:#ffc86b}
+.tailor{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0}
+#portrait{position:static;width:min(34vh,190px);height:auto;border:1px solid #97774e}
+#heroName{font:16px Georgia;color:#ffe9bf;background:#15121d;border:1px solid #97774e;padding:10px;width:min(36vw,230px);user-select:text;-webkit-user-select:text}
+#classes,#gifts{display:grid;grid-template-columns:repeat(4,1fr)}
+.selected{background:#793124;border-color:#ffc676}
+@media(max-height:360px){article button{min-height:34px}#classes button,#gifts button{padding:0 2px}}
 </style></head>
 <body><canvas id="view"></canvas><div id="ui">
-<section id="home"><h1>ASHEN<span>VOW</span></h1><div class="rule">THE LOST ROADS</div><button id="start">Begin Journey</button><button id="guide">How to play</button></section>
+<section id="home"><h1>ASHEN<span>VOW</span></h1><div class="rule">CROWNBOUND</div><button id="start">Begin Journey</button><button id="guide">How to play</button></section>
 <div id="status">Preparing offline</div><button id="saves">Saves</button><button id="sound" class="round" aria-label="Toggle sound"></button>
 <input hidden type="file" id="saveFile" accept=".json,application/json">
 <div id="controls" hidden><div id="pad"><div id="stick"></div></div><button id="pause" class="round" aria-label="Pause">❚❚</button>
-<button id="bag">Gear</button><button id="atlas">Map</button><button id="rest">✦ Rest</button></div><div id="modal" hidden><article id="card"></article></div>
+<button id="bag">Gear</button><button id="atlas">Map</button><button id="ride" class="round">Ride</button><button id="art" class="action">Skill</button><button id="rest">✦ Rest</button></div><div id="modal" hidden><article id="card"></article></div>
 <div id="rotate"><div><h2>ASHEN VOW</h2>Turn your phone sideways to play</div></div></div>
-<script src="art.js"></script><script src="world.js"></script><script src="roads.js"></script><script src="game.js"></script><script src="saves.js"></script></body></html>
-
-
-
-
-
-
-
+<script src="art.js"></script><script src="world.js"></script><script src="roads.js"></script><script src="campaign.js"></script><script src="game.js"></script><script src="saves.js"></script></body></html>

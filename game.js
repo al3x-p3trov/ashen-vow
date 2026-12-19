@@ -43,16 +43,16 @@ const weapons=[
 const shields=['Oak buckler','Iron kite','Moon ward'],spells=['Starbolt','Frost nova','Ember fan']
 const relics=[['Blood amber','Heal 5 HP on each kill'],['Tide pearl','Recover focus twice as fast'],['Briar heart','Rolls cost 6 less stamina'],['Prism eye','Spells deal 30% more damage'],['Iron lung','Recover stamina 40% faster'],['Eclipse shard','Melee blows deal 25% more damage']]
 const vault=()=>[14,10,19,0,4,15][zone],relic=i=>p.regions[i].relic
-const gear=()=>weapons[p.weapon],damage=()=>Math.round((gear()[1]*(1+.17*p.up[p.weapon])+p.s*4+(p.weapon===10?p.m*6:0))*(relic(5)?1.25:1))
-const hp=()=>100+p.v*16,sp=()=>100+p.e*12,mp=()=>80+p.m*12,cost=()=>65+35*(p.v+p.e+p.s+p.m)
-const current=()=>p.regions[zone],sealed=()=>!current().won&&(current().seals.length<2||echoesMissing())
+const gear=()=>weapons[p.weapon],damage=()=>Math.round((gear()[1]*(1+.17*p.up[p.weapon])+p.s*4+(p.weapon===10?p.m*6:0))*(relic(5)?1.25:1)*(p.charm===3?1.15:1)*(p.role===6&&p.hp<hp()/2?1.5:1)*(p.role===2&&p.weapon===6?1.35:1))
+const hp=()=>100+p.v*16+(p.charm===0?35:0),sp=()=>100+p.e*12+(p.charm===1?25:0),mp=()=>80+p.m*12+(p.charm===2?30:0),cost=()=>65+35*(p.v+p.e+p.s+p.m)
+const current=()=>trip()?p.trails[trailKey(trip().i,trip().d)]:p.regions[zone],sealed=()=>trip()?trialLocked():!current().won&&(current().seals.length<2||echoesMissing()||!storyReady())
 let shots=[],zones=[],loot=[],held=false
 show('home')
 function region(){return {seals:[],won:false,items:null,lit:[]}}
 function guide(back,page=0){
 let pages=[
-['The six realms','Hunt both red diamonds on the map. Kill each warden to break its seal. Then fight the boss in the northern ring.','Touch a flame once to claim it. Tap a gold flame on the map to warp. Rest again to level up or forge. Defeating a boss unlocks the next realm. Recover dropped runes before dying again.'],
-['Combat','Move with the stick or WASD. J and K attack. Space rolls through damage, even during an attack. Roll when the warning fills white.','Hold Guard (L) to spend stamina blocking. Cast (Q) uses blue focus. F drinks a flask. Rest with E.'],
+['The six realms','Open Roads (T). Complete both story roads and defeat the two red wardens in each realm. Challenge the ruler in the northern ring. Hunts are optional.','Ride with R. Touch a flame with E to claim it. Use the map to warp or rest again to level up. Recover dropped runes before dying again.'],
+['Combat','Move with the stick or WASD. J and K attack. Space rolls through damage, even during an attack. Roll when the warning fills white.','Hold Guard (L) to block. Cast (Q) uses blue focus. F drinks a flask. Skill (B) uses your class ability every 18 seconds. Pause and open Hero to view your class and equip charms.'],
 ['Treasure','Walk over glowing drops. Find a pike beside the first flame. Duplicate gear becomes ore. Equip loot with I or the bag button.','Pause with Esc. M opens the map. Resting refills flasks, heals you and respawns common enemies. Bosses and wardens stay dead.']]
 let [name,a,b]=pages[page]
 dialog(name,'<p>'+a+'</p><p>'+b+'</p>',[['Back',back],['Next · '+(page+1)+'/3',()=>guide(back,(page+1)%3)]])
@@ -60,15 +60,15 @@ dialog(name,'<p>'+a+'</p><p>'+b+'</p>',[['Back',back],['Next · '+(page+1)+'/3',
 $('guide').onclick=()=>guide(()=>show('home'))
 function pause(){
 save()
-dialog(realms[zone][0]+' · '+(zone+1)+'/6','<p>'+objective()+'</p><p>'+(canSave?'Progress saved on this device':'Storage unavailable · progress may be lost')+'</p>',[['Resume',play],['Map',map],['Gear',()=>bag(false)],['Journal',()=>journal()],['Relics',collection],['Saves',()=>saveMenu(pause)],['Guide',()=>guide(pause)],['Title',home],['New game',()=>dialog('Start again?','<p>This replaces your saved journey.</p>',[['Cancel',pause],['Start over',fresh]])]])
+dialog(realms[zone][0]+' · '+(zone+1)+'/6','<p>'+objective()+'</p><p>'+(canSave?'Progress saved on this device':'Storage unavailable · progress may be lost')+'</p>',[['Resume',play],['Roads',()=>routeBoard()],['Hero',heroSheet],['Map',map],['Gear',()=>bag(false)],['Journal',()=>journal()],['Relics',collection],['Saves',()=>saveMenu(pause)],['Guide',()=>guide(pause)],['Title',home],['New game',()=>dialog('Start again?','<p>This replaces your saved journey.</p>',[['Cancel',pause],['Create hero',()=>createHero()]])]])
 }
 $('pause').onclick=pause
-function objective(){if(echoesMissing()&&current().seals.length===2)return 'Find the instruments · Journal';return current().won?zone===5?'The six crowns are yours':'Travel onward at any flame':sealed()?'Wardens defeated · '+current().seals.length+'/2':'Defeat '+realms[zone][1]+' in the north'}
+function objective(){if(trip())return trialObjective();if(!current().won&&!storyReady())return "Story roads · "+(+cleared(0)+ +cleared(1))+"/2 · "+current().seals.length+"/2 wardens";if(echoesMissing()&&current().seals.length===2)return 'Find the instruments · Journal';return current().won?zone===5?'The six crowns are yours':'Travel onward at any flame':sealed()?'Wardens defeated · '+current().seals.length+'/2':'Defeat '+realms[zone][1]+' in the north'}
 function collection(){
 dialog('Relics · '+p.regions.filter(r=>r.relic).length+'/6','<div class="relics">'+relics.map(([n,d],j)=>'<p>'+(relic(j)?'✦ '+n+' · '+d:realms[j][0]+' · Unclaimed')+'</p>').join('')+'</div>',[['Back',pause]])
 }
 function map(){
-dialog(realms[zone][0],'<div class="atlas"><canvas id="chart"></canvas><div>'+objective()+'<p><b style="color:#ffb35a">♦ Tap to warp</b><br>♢ Unlit<br>☆ Relic<br><b style="color:#ff7373">◆ Warden</b><br>♛ Boss<br><b style="color:#73eaff">✦ Treasure</b><br>● You</p></div></div>',[['Resume',play],['Fast travel',()=>travel(zone,map)],['Pause',pause]])
+dialog(trip()?trailTitle():realms[zone][0],'<div class="atlas"><canvas id="chart"></canvas><div>'+objective()+'<p><b style="color:#ffb35a">♦ Tap to warp</b><br>♢ Unlit<br>☆ Relic<br><b style="color:#ff7373">◆ Warden</b><br>♛ Boss<br><b style="color:#73eaff">✦ Treasure</b><br>● You</p></div></div>',[['Resume',play],['Roads',()=>routeBoard(map)],...(trip()?[]:[['Fast travel',()=>travel(zone,map)]]),['Pause',pause]])
 let c=$('chart');c.width=c.height=360;let m=c.getContext('2d')
 m.drawImage(terrain,0,0,360,360)
 function mark(a,color,label,n=20){m.fillStyle=color;m.font='bold '+n+'px Georgia';m.textAlign='center';m.fillText(label,a.x/5,a.y/5+6)}
@@ -81,11 +81,14 @@ if(i.d>Math.min(160,21*size/r.width))return
 if(current().lit.includes(i.i))warp(zone,i.i)
 else dialog('Unlit flame','<p>Visit '+fires[i.i].name+' on foot and touch the flame first.</p>',[['Back',map]])
 }
-if(drop&&drop.zone===zone)mark(drop,'#ffee64','Runes')
+if(trip()){trialSites().forEach((i,j)=>{if(!current().marks.includes(i))mark(nodes[i],'#ffd560',String(j+1),24)});if(!current().won)mark(nodes[20],'#ff7373',finalDepth()?'♛':'▼',28)}
+if(sameDrop())mark(drop,'#ffee64','Runes')
+if(!trip()){
 if(!current().exile)mark(nodes[24],'#db75ff','☠',26)
 if(!current().won)mark(nodes[20],'#ff7373','♛',32)
 wards.forEach(i=>{if(!current().seals.includes(i))mark(nodes[i],'#ff7373','◆')})
-loot.forEach(a=>mark(a,'#73eaff','✦',15));if(!relic(zone))mark(nodes[vault()],'#ffd760','☆',32);mark({...p,x:p.x+(nearby()>=0?70:0)},'white','●')
+if(!relic(zone))mark(nodes[vault()],'#ffd760','☆',32)}
+loot.forEach(a=>mark(a,'#73eaff','✦',15));mark({...p,x:p.x+(nearby()>=0?70:0)},'white','●')
 }
 function bag(forge=false,tab=0,page=Math.floor(p.weapon/4)){
 prepareHero()
@@ -106,7 +109,7 @@ $('items').append(b)
 })
 }
 function warp(i,j){
-if(!p.regions[i]?.lit.includes(j))return
+if(!p.regions[i]?.lit.includes(j)&&!trip()||trip()&&!current().lit.includes(j))return
 if(zone!==i){zone=i;build()}
 fire=j;refill();play();tone(415,.6);say(realms[i][0]+' · '+fires[j].name)
 }
@@ -121,20 +124,21 @@ b.onclick=()=>travel(j,back);$('routes').append(b)
 })
 }
 function enter(i){
-zone=i;fire=0;build();refill();play();say(realms[i][0]+' · '+objective(),3)
+prepareCampaign();p.trip=null;zone=i;fire=0;build();refill();play();say(realms[i][0]+' · '+objective(),3)
 }
 function level(){
 let opts=[['Vigor','v'],['Endurance','e'],['Strength','s'],['Mind','m']].map(([n,k])=>[n+' +'+p[k],()=>{p.runes-=cost();p[k]++;p.sp=sp();p.hp=hp();p.mp=mp();save();level()},p.runes<cost()])
-dialog(fires[fire].name,'<p>◆ '+p.runes+' runes · Level up for '+cost()+'</p><p>HP '+hp()+'　Stamina '+sp()+'　Focus '+mp()+'　Damage '+damage()+'</p>',[...opts,['Flasks · '+p.seeds+' seeds',flasks],['Forge',()=>bag(true)],['Travel',()=>travel()],...(zone>0?[['Road back',()=>enter(zone-1)]]:[]),...(current().won&&zone<5?[['Enter '+realms[zone+1][0],()=>enter(zone+1)]]:[]),['Leave',play]])
+dialog(fires[fire].name,'<p>◆ '+p.runes+' runes · Level up for '+cost()+'</p><p>HP '+hp()+'　Stamina '+sp()+'　Focus '+mp()+'　Damage '+damage()+'</p>',[...opts,['Flasks · '+p.seeds+' seeds',flasks],['Forge',()=>bag(true)],['Roads',()=>routeBoard(level)],...(trip()?[]:[['Travel',()=>travel()]]),...(!trip()&&zone>0?[['Road back',()=>enter(zone-1)]]:[]),...(!trip()&&current().won&&zone<5?[['Enter '+realms[zone+1][0],()=>enter(zone+1)]]:[]),['Leave',play]])
 }
 function populate(){
 enemies=[];shots=[];zones=[];held=false
-let R=seed(910+zone),types=['soldier','hound','archer','brute','lancer','mage','guard']
+let R=seed(910+zone+pathSeed()),types=['soldier','hound','archer','brute','lancer','mage','guard']
 function spawn(i,kind,x,y,ward=false){
 let boss=kind==='boss',big=ward||kind==='guard'||kind==='brute'
-let max=Math.round((boss?780+zone*410:ward?285:big?142:kind==='hound'?60:85)*(boss?1:1+zone*.48))
+let max=Math.round((boss?2050+zone*1100:ward?285:big?142:kind==='hound'?60:85)*(boss?1:1+zone*.48))
 enemies.push({i,kind,ward,x,y,hx:x,hy:y,max,hp:max,boss,big,dir:1.6,state:'patrol',timer:0,flash:0,swing:0,step:0,frozen:0})
 }
+if(trip()){trialSpawn(spawn,R,types);return}
 nodes.forEach(({x,y},i)=>{
 if(i>20)return
 if(i===20){if(!current().won)spawn(i,'boss',x,y);return}
@@ -153,7 +157,7 @@ current().items=goods.map((item,j)=>({...nodes[[17,15,19,0,4][j]],x:nodes[[17,15
 loot=current().items;roadEnemies()
 }
 function refill(){
-prepareHero()
+prepareHero();p.riding=false
 let a=fires[fire];Object.assign(p,{x:a.x,y:a.y+25,hp:hp(),sp:sp(),mp:mp(),flasks:p.capacity,roll:0,immune:0,flash:0,swing:0,delay:0,lock:0,pending:null})
 populate();fx=[];save()
 }
@@ -165,14 +169,14 @@ drop=null;p=character();enter(0)
 }
 $('start').onclick=()=>{
 tone(196,.7);tone(294,.9)
-if(!saved)return fresh()
+if(!saved)return createHero()
 if(!saved.p.regions){
 p=character(saved.p);p.regions[0].won=saved.won
 p.regions[0].lit=[...new Set([0,saved.fire||0])]
 if(saved.drop)p.runes+=saved.drop.runes
 drop=null;enter(saved.won?1:0);say('Legacy hero restored · '+realms[zone][0],4);return
 }
-;({p,enemies,drop,fire,zone,shots,zones}=saved);p.regions.forEach((r,i)=>r.lit??=i===zone?[fire]:r.won?[0]:[]);build();loot=current().items;roadEnemies();play();say(objective())
+;({p,enemies,drop,fire,zone,shots,zones}=saved);prepareCampaign();prepareHero();p.regions.forEach((r,i)=>r.lit??=i===zone?[fire]:r.won?[0]:[]);build();loot=current().items;if(trip())finds=[];else roadEnemies();play();say(objective())
 }
 function say(s,l=2){notice=s;expiry=time+l}
 function nearby(){return fires.findIndex(a=>D(p,a)<43)}
@@ -191,20 +195,23 @@ function direction(){
 let x=dx+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)),y=dy+Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp)),n=Math.max(1,Math.hypot(x,y))
 return [x/n,y/n]
 }
-function guarding(){return (held||keys.KeyL)&&!p.lock&&p.sp>=[16,22,14][p.shield]}
+const guardCost=()=>[16,22,14][p.shield]*(p.role===0?.5:1)
+function guarding(){return (held||keys.KeyL)&&!p.lock&&p.sp>=guardCost()}
+
 function act(id){
 if(mode!=='play')return
+p.riding=false
 if(id==='guard'){held=true;return}
 if(p.lock>0&&id!=='roll')return
 if(id==='roll'&&(p.roll||p.lock>0&&p.action==='roll'))return
-let heavy=id==='heavy',use={roll:relic(2)?16:22,flask:0,heavy:gear()[5]+15,light:gear()[5],cast:6}[id]
+let heavy=id==='heavy',use={roll:p.role===3?14:relic(2)?16:22,flask:0,heavy:gear()[5]+15,light:gear()[5],cast:6}[id]
 if(p.sp<use){say('Low stamina',.6);return}
-let mana=[18,32,35][p.spell]
+let mana=Math.ceil([18,32,35][p.spell]*(p.role===1?.7:1))
 if(id==='cast'&&p.mp<mana){say('Low focus',.6);return}
 p.action=id
 if(id==='flask'){
 if(!p.flasks||p.hp>=hp()){say(!p.flasks?'No flasks':'Full health',.7);return}
-p.flasks--;p.hp=Math.min(hp(),p.hp+Math.round(hp()*(.55+.10*p.potency)));p.lock=.52;tone(360,.5,'sine',890);burst(p,'#ffce68');save();return
+p.flasks--;if(p.charm===6)p.mp=mp();p.hp=Math.min(hp(),p.hp+Math.round(hp()*(.55+.10*p.potency)));p.lock=.52;tone(360,.5,'sine',890);burst(p,'#ffce68');save();return
 }
 p.sp-=use;p.delay=.5
 if(id==='roll'){
@@ -215,10 +222,10 @@ let target=enemies.filter(a=>a.hp>0&&D(p,a)<(id==='cast'?224:gear()[2]+35)&&sigh
 if(target)p.dir=angle(p,target)
 if(id==='cast'){
 p.mp-=mana;p.lock=.45;tone(830,.4,'sine',200)
-let power=(45+p.m*10+p.s*2)*(relic(3)?1.3:1)
+let power=(45+p.m*10+p.s*2)*(relic(3)?1.3:1)*(p.charm===4?1.25:1)
 if(p.spell===1){
 zones.push({x:p.x,y:p.y,r:100,t:.3,max:.3,friendly:true})
-for(let a of enemies)if(a.hp>0&&D(a,p)<100&&sight(p,a)){a.frozen=a.boss?.35:1.55;hurt(a,power,true)}
+for(let a of enemies)if(a.hp>0&&D(a,p)<100&&sight(p,a)){a.frozen=(a.boss?.35:1.55)*(p.role===5?2:1);hurt(a,power,true)}
 }else for(let i=p.spell?-2:0;i<=(p.spell?2:0);i++)shoot(p,p.dir+i*.24,p.spell?power*.6:power*1.35,240,p.spell?0:1)
 return
 }
@@ -248,6 +255,8 @@ if(Math.hypot(origin.x-e.clientX,origin.y-e.clientY)>r.width*.55)origin={x:e.cli
 drag(e)
 }
 canvas.onpointermove=drag;canvas.onlostpointercapture=e=>{if(e.pointerId===joy){joy=null;dx=dy=0;$('stick').style.transform='none'}}
+$('ride').onclick=ride
+$('art').onclick=classArt
 onkeydown=e=>{
 if(e.repeat)return
 if(mode==='menu'&&e.code==='Escape'){
@@ -257,6 +266,9 @@ return
 }
 if(mode!=='play')return
 keys[e.code]=true
+if(e.code==='KeyR')ride()
+if(e.code==='KeyB')classArt()
+if(e.code==='KeyT')routeBoard(play)
 if(e.code==='KeyM')map()
 if(e.code==='KeyI')bag()
 if(e.code==='Escape')pause()
@@ -290,11 +302,14 @@ if(a.kind==='guard'&&!heavy&&Math.cos(a.dir-angle(a,p))>.35)amount*=.36
 a.hp-=Math.round(amount);if(a.boss&&phaseShift(a))return
 a.flash=.13;tone(106,.23,'sawtooth');burst(a,'#ffae60')
 if(a.hp<=0){
+if(a.rival){finishTrial();return}
 if(a.side){exileVictory();return}
+if(p.role===4)p.hp=Math.min(hp(),p.hp+8)
 if(relic(0))p.hp=Math.min(hp(),p.hp+5)
 let gain=a.boss?850+zone*250:a.ward?180:a.big?75:40
+if(p.role===7)gain=Math.round(gain*1.3)
 p.runes+=gain+zone*10;p.ore+=a.boss?5:a.ward?2:0;say('+'+(gain+zone*10)+' runes',1)
-if(a.ward){current().seals.push(a.i);say(objective(),3)}
+if(a.ward&&!trip()){current().seals.push(a.i);say(objective(),3)}
 if(a.boss){
 current().won=true;shots=[];zones=[];p.pending=null
 if(zone===2)roadObjects()
@@ -321,12 +336,14 @@ let bonus=p.weapon===7&&((a.thorns=(a.thorns||0)+1)%3===0)?2.4:1
 hurt(a,damage()*(heavy?2.3:1)*bonus,heavy||p.weapon===2||p.weapon===9)
 }}
 function die(){
-drop=p.runes?{x:p.x,y:p.y,runes:p.runes,zone}:null;p.runes=0;refill();tone(110,1)
+drop=p.runes?{x:p.x,y:p.y,runes:p.runes,zone,road:trip()?trailKey(trip().i,trip().d):''}:null;p.runes=0;refill();tone(110,1)
 dialog('You fell','<p>'+(drop?drop.runes+' runes await at the gold pillar.':'Your flame still burns.')+'</p>',[['Rise at '+fires[fire].name,play]])
 }
 function hit(amount){
 if(p.roll>0||p.immune>0||mode!=='play')return
-let drain=[16,22,14][p.shield]
+p.riding=false
+if(p.charm===7)amount*=.9
+let drain=guardCost()
 if(guarding()&&p.sp>=drain){
 p.sp-=drain;p.delay=.65;amount*= [.25,.05,.15][p.shield]
 if(p.shield===2)p.mp=Math.min(mp(),p.mp+14)
@@ -368,11 +385,13 @@ return
 if(a.shroud>0)a.shroud-=dt
 a.timer-=dt
 let d=D(p,a),rage=a.boss&&a.phase>1
-let power=(a.side?61+a.phase*6:a.boss?35:a.ward?26:a.big?24:17)+zone*(a.boss?9:5)
+let power=(a.side?61+a.phase*6:a.boss?46+(a.phase-1)*7:a.ward?26:a.big?24:17)+zone*(a.boss?9:5)
+if(a.rival?.trait==='Ruin')power*=1.24
 if(a.state==='wind'){
 if(a.timer<=0){
-a.state='recover';a.timer=a.side?.69-a.phase*.09:rage?.58:a.boss?.93:a.kind==='archer'?1.3:.88;a.swing=.18
+a.state='recover';a.timer=a.rival?.trait==='Vengeful'?.36:a.side?.69-a.phase*.09:rage?.58:a.boss?.93:a.kind==='archer'?1.3:.88;a.swing=.18
 let type=a.type
+if(a.rival?.trait==='Bloodbound'&&d<84&&!p.roll)a.hp=Math.min(a.max,a.hp+a.max*.018)
 if(['arrow','fan','orbit'].includes(type)){
 let n=type==='arrow'?1:type==='fan'?rage?7:5:rage?16:12
 for(let j=0;j<n;j++)shoot(a,a.dir+(type==='orbit'?j*2*Math.PI/n:(j-(n-1)/2)*.24),power,a.kind==='archer'?190:145)
@@ -396,7 +415,7 @@ if(a.boss&&d>135&&a.phase>=2&&r<140){
 type='fan';r=235;h=.82;delay=.75
 }
 if(chase&&d<r-6&&sight(a,p)){
-a.dir=angle(a,p);a.state='wind';a.type=type;a.step++;a.timer=a.wind=delay*(rage?.84:1)
+a.dir=angle(a,p);a.state='wind';a.type=type;a.step++;a.timer=a.wind=delay*(rage?.82:1)*(a.rival?.trait==="Frost"?.91:1)
 a.half=h;a.range=r;bossHazards(a,power);tone(260,.16,'triangle',440)
 if(type==='rain')for(let j=0;j<(a.boss?5:1);j++)zones.push({x:p.x+([0,60,-60,0,0][j]),y:p.y+([0,0,0,60,-60][j]),r:39,t:a.wind,max:a.wind,power})
 return
@@ -411,23 +430,26 @@ move(a,Math.cos(a.dir)*v,Math.sin(a.dir)*v)
 if(Math.hypot(a.x-x,a.y-y)<v*.25)move(a,-Math.sin(a.dir)*v,Math.cos(a.dir)*v)
 }}
 function update(dt){
+p.cooldown=Math.max(0,(p.cooldown||0)-dt)
+let skill=p.cooldown?Math.ceil(p.cooldown)+'s':p.role===undefined?'Class':'Skill'
+if($('art').textContent!==skill)$('art').textContent=skill
 for(let k of ['lock','immune','delay','flash','swing'])p[k]=Math.max(0,p[k]-dt)
 p.mp=Math.min(mp(),p.mp+dt*(5+p.m*.45)*(relic(1)?2:1))
-if(!p.delay&&!guarding())p.sp=Math.min(sp(),p.sp+dt*(relic(4)?45:32))
+if(!p.delay&&!guarding())p.sp=Math.min(sp(),p.sp+dt*(relic(4)?45:32)*(p.charm===5?1.35:1))
 let [x,y]=direction();p.moving=!!(x||y)
 if(p.roll)move(p,Math.cos(p.dir)*dt*244,Math.sin(p.dir)*dt*244)
 else{
 if(!p.lock&&p.moving)p.dir=Math.atan2(y,x)
-let speed=dt*(p.lock?33:guarding()?60:109);move(p,x*speed,y*speed)
+let speed=dt*(p.lock?33:guarding()?60:p.riding?235:109);move(p,x*speed,y*speed)
 }
-if(sealed()&&p.y<408&&Math.abs(p.x-900)<200){p.y=408;say(echoesMissing()?'Gate sealed · Read your journal':'Gate sealed · Find both red diamonds on the map',1.8)}
+if(sealed()&&p.y<408&&Math.abs(p.x-900)<200){p.y=408;say(objective(),1.8)}
 if(p.pending&&(p.pending.t-=dt)<=0){let a=p.pending;p.pending=null;strike(a.heavy)}
 if(mode!=='play')return
 projectiles(dt)
 if(mode!=='play')return
-touchRoad()
+if(trip())trialTick();else touchRoad()
 if(mode!=='play')return
-if(!relic(zone)&&D(p,nodes[vault()])<28){
+if(!trip()&&!relic(zone)&&D(p,nodes[vault()])<28){
 if(enemies.some(a=>a.i===vault()&&a.hp>0))say('Clear the chamber to claim the relic',1)
 else{
 current().relic=true;save();tone(690,.6)
@@ -435,7 +457,7 @@ dialog(relics[zone][0],'<p>Permanent relic · '+relics[zone][1]+'</p>',[['Contin
 return
 }}
 for(let i=loot.length-1;i>=0;i--)if(D(p,loot[i])<23)pickup(loot.splice(i,1)[0].item)
-if(drop&&drop.zone===zone&&D(p,drop)<22){p.runes+=drop.runes;drop=null;tone(700,.6);say('Runes reclaimed');save()}
+if(sameDrop()&&D(p,drop)<22){p.runes+=drop.runes;drop=null;tone(700,.6);say('Runes reclaimed');save()}
 for(let i=0;i<enemies.length&&mode==='play';i++){
 let a=enemies[i];if(a.hp<=0)continue
 if(D(p,a)>390&&!a.boss)continue
@@ -448,6 +470,8 @@ if(mode!=='play')return
 p.roll=Math.max(0,p.roll-dt)
 fx=fx.filter(f=>{f.x+=f.vx*dt;f.y+=f.vy*dt;return (f.t-=dt)>0})
 if((saveTimer-=dt)<0){saveTimer=2;save()}
+if(p.riding&&enemies.some(a=>a.hp>0&&!inactive(a)&&D(p,a)<80))p.riding=false
+if($('ride').textContent!==(p.riding?'Walk':'Ride'))$('ride').textContent=p.riding?'Walk':'Ride'
 let near=nearby(),prompt=byDoor()?'◊ Listen':current().lit.includes(near)?'✦ Rest':'✦ Touch flame'
 $('rest').hidden=near<0&&!byDoor()
 if($('rest').textContent!==prompt)$('rest').textContent=prompt
@@ -466,12 +490,12 @@ function bar(x,y,w,n,c,h=6){rect(x-2,y-2,w+4,h+4,'#100d17');rect(x-1,y-1,w+2,h+2
 function draw(){
 let X=Math.round(p.x-W/2),Y=Math.round(p.y-H*.54)
 ctx.save();ctx.translate(-X,-Y);rect(X,Y,W,H,'#101420');ctx.drawImage(terrain,0,0)
-drawRoad()
+if(trip())drawTrial();else drawRoad()
 fires.forEach((a,i)=>{
 if(current().lit.includes(i))shrine(a)
 else{shadow(a.x,a.y,12);rect(a.x-10,a.y-5,20,6,'#645455');glow(a.x,a.y-13,28,'#badeff80');label('♢',a.x,a.y-8+2*Math.sin(time*3),18,'#d7f0ff')}
 })
-if(!relic(zone)){
+if(!trip()&&!relic(zone)){
 let {x,y}=nodes[vault()]
 glow(x,y,50,'#ffc45088');label('☆',x,y+5,28,'#ffe876')
 }
@@ -488,7 +512,7 @@ disk(z.x,z.y,z.r,z.friendly?'#7feeff66':'#ff502a66')
 disk(z.x,z.y,z.r*(1-z.t/z.max),z.friendly?'#b3ffff44':'#ff9b5477')
 ctx.strokeStyle=z.friendly?'cyan':z.t<.32?'white':'orange';ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,7);ctx.stroke()
 }
-if(drop&&drop.zone===zone){glow(drop.x,drop.y-14,33,'#ffb300');rect(drop.x-1,drop.y-50,2,50,'#ffe86c')}
+if(sameDrop()){glow(drop.x,drop.y-14,33,'#ffb300');rect(drop.x-1,drop.y-50,2,50,'#ffe86c')}
 let boss,visible=enemies.filter(a=>a.hp>0&&Math.abs(a.x-p.x)<W/2+100&&Math.abs(a.y-p.y)<H/2+115)
 for(let a of visible){
 if(a.boss&&inRing(a))boss=a
@@ -503,6 +527,7 @@ if(a.swing>0&&(a===p||['lance','rush','nova','sweep'].includes(a.type)))sector(a
 if(a===p&&guarding()){ctx.strokeStyle='#93e7fb';ctx.beginPath();ctx.arc(p.x,p.y-12,19,0,Math.PI*2);ctx.stroke()}
 if(a===p&&p.pending)glow(p.x,p.y-12,22,'#ffcf68')
 if(a===p&&p.roll){disk(p.x,p.y-10,19,'#7cdaff55');glow(p.x,p.y,25,'#8efaff77')}
+if(a===p&&p.immune>.5){ctx.strokeStyle='#ffdc8a';ctx.beginPath();ctx.arc(p.x,p.y-12,22,0,Math.PI*2);ctx.stroke()}
 if(a.shroud>0)glow(a.x,a.y-18,50,accent)
 if(a.frozen>0)glow(a.x,a.y,30,'cyan')
 knight(a,a===p)
@@ -524,9 +549,9 @@ bar(m,15,113,p.hp/hp(),'#c83734',7);bar(m,27,105,p.sp/sp(),'#73ab68',5)
 bar(m,37,96,p.mp/mp(),'#498cca',4)
 label('◆ '+p.runes+'   '+gear()[0]+' +'+p.up[p.weapon],m,55,11,'#ffcf79','left')
 if(!canSave)label('Save unavailable',W/2,18)
-if(boss){bar(W/2-85,H-25,170,boss.hp/boss.max,'#b52e28');label((boss.side?outcasts[zone]:realms[zone][1])+' · '+boss.phase+'/'+stages(boss),W/2,H-32,12)}
+if(boss){bar(W/2-85,H-25,170,boss.hp/boss.max,'#b52e28');label((boss.rival?.name||(boss.side?outcasts[zone]:realms[zone][1]))+' · '+boss.phase+'/'+stages(boss),W/2,H-32,12)}
 if(time<expiry)label(notice,W/2,65,11)
-if(drop&&drop.zone===zone&&D(p,drop)>120){let t=angle(p,drop);label('◆',W/2+Math.cos(t)*96,H*.54+Math.sin(t)*96,13,'#ffe346')}
+if(sameDrop()&&D(p,drop)>120){let t=angle(p,drop);label('◆',W/2+Math.cos(t)*96,H*.54+Math.sin(t)*96,13,'#ffe346')}
 }
 let last=0
 function frame(t){

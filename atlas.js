@@ -207,7 +207,7 @@ function markAtlas(mark){
   for(const a of xmarks())mark(a,'#d0242a','✕',22)
   const r=atlasRegion()
   r?.pins.forEach((q,n)=>{mark(q,'#5fd9ff','▼',18);mark({x:q.x,y:q.y-55},'#c9f7ff',String(n+1),11)})
-  markSecrets(mark)
+  markSecrets(mark);if(typeof markSites==='function')markSites(mark);if(typeof markTraders==='function')markTraders(mark)
   if(hasGift(1))for(const a of enemies)if(a.affix&&a.hp>0)mark(a,'#ffd24a','◈',14)
   for(const s of steles)if(charted(s))mark(s,r.stele.includes(s.id)?'#9a8f84':'#ffe2a0','▤',16)
 }

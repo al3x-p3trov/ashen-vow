@@ -68,7 +68,7 @@ function workshop(page=0){
   const inv=p.stock.map((v,i)=>'<span style="color:'+colors[i]+'">'+material[i]+' '+v+'</span>').join('　')
   const pages=workPages.length
   dialog(workPages[page],'<p class="stock">'+inv+'</p><div id="bench"></div>',[
-    ['‹',()=>workshop((page+pages-1)%pages)],['Page '+(page+1)+'/'+pages+' ›',()=>workshop((page+1)%pages)],['Hunter\'s bench',()=>hunterBench(()=>workshop(page))],['Back',level]])
+    ['‹',()=>workshop((page+pages-1)%pages)],['Page '+(page+1)+'/'+pages+' ›',()=>workshop((page+1)%pages)],['Hunter\'s bench',()=>hunterBench(()=>workshop(page))],['Field kit',()=>fieldKit(()=>workshop(page))],['Back',level]])
   for(let i=page*6;i<page*6+6;i++){
     const b=document.createElement('button'),owned=hasBlueprint(i),gate=recipeGate(i),enough=canCraft(i)
     b.textContent=(owned?'✓ ':gate?'◇ ':enough?'✦ ':'')+(i===23&&gate?'Sealed · '+bells()+'/6':recipes[i][0])
@@ -241,7 +241,7 @@ function achievements(page=0,missing=false){
 }
 function islandEntry(back){
   let r=roadNames[zone][8],opts=[]
-  for(let d=0;d<3;d++)opts.push([(p.trails[trailKey(8,d)]?.won?'✓ ':'')+['Landing','Sanctuary','Belfry'][d],()=>goTrail(8,d),d>0&&!p.trails[trailKey(8,d-1)]?.won])
+  for(let d=0;d<3;d++)opts.push([(p.trails[trailKey(8,d)]?.won?'✓ ':'')+['Landing','Sanctuary','Belfry'][d],()=>markSite(8,back),d>0&&!p.trails[trailKey(8,d-1)]?.won])
   dialog(r,'<p>'+letters[zone][0]+'</p><p>'+bells()+'/6 island bells · Rich material deposits</p>',[...opts,['Back',back]])
 }
 function islandRival(){

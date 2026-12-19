@@ -38,7 +38,7 @@ return 'Follow the sound · '+echoes.find((_,i)=>!p.echoes.includes(i))
 }
 function journal(){
   let lead=trip()?isStory()?chapter()[5]:isErrand()?errandStory(trip().i-10)[2]:isles()?trip().i===8?letters[zone][trip().d]:'Something is waiting in the north.':'Follow the marks on your map.':current().won?'The way out of this realm stands open.':!storyReady()?'Open Roads to choose a story. Two roads and two wardens bar the northern ring.':echoesMissing()?quest():'Seek the red diamonds on the map, then the northern ring.'
-  let opts=[['Notes · '+p.notes.length,()=>readLog(0)],['Recordings · '+p.readings.length,()=>readLog(1)],['Travellers',()=>companions(journal)],['Back',pause]]
+  let opts=[['Notes · '+p.notes.length,()=>readLog(0)],['The account',()=>dialog('The archivist\'s account',chronicleSummary(),[['Back',journal]])],['Recordings · '+p.readings.length,()=>readLog(1)],['Travellers',()=>companions(journal)],['Back',pause]]
   dialog('Field journal','<p class="kit">'+(trip()?trailTitle():realms[zone][0])+' · '+objective()+'</p>'+
     '<p>'+lead+'</p><p>'+quest()+'</p><p>'+p.regions.filter(r=>r.exile).length+'/6 black seals · '+p.feats.length+' achievements</p>',opts)
 }
@@ -48,7 +48,7 @@ function readLog(tab,index){
   let page=tab?n&&recordedPage(list[index]):chapters[list[index]]
   let title=page?page[0]:tab?'Field recordings':'Field notes'
   let body=page?page[1]:tab?'Every chapter has a recording at its second location. Look for cream paper on your map.':'Look for parchment in the open realms.'
-  dialog(title,'<p>'+body+'</p><p>'+(page?(tab?page[2]:realms[Math.floor(list[index]/4)][0])+' · '+(index+1)+'/'+n:'')+'</p>',[
+  dialog(title,'<p>'+body+'</p>'+(page&&!tab?(typeof notePage==='function'?notePage(list[index]):noteWhisper(list[index])):'')+'<p>'+(page?(tab?page[2]:realms[Math.floor(list[index]/4)][0])+' · '+(index+1)+'/'+n:'')+'</p>',[
     ['Previous',()=>readLog(tab,(index+n-1)%n),n<2],['Next',()=>readLog(tab,(index+1)%n),n<2],['Back',journal]])
 }
 function flasks(){
@@ -85,7 +85,7 @@ if(a.kind==='seed'){p.seeds++;say('Golden seed · '+p.seeds+' held',2)}
 if(a.kind==='arm')pickup(20+a.id)
 if(a.kind==='note'){
 p.notes.push(a.id);let [name,body]=chapters[a.id]
-dialog(name,'<p>'+body+'</p><p>Added to your journal</p>',[['Continue',play]])
+dialog(name,'<p>'+body+'</p>'+(typeof notePage==='function'?notePage(a.id):noteWhisper(a.id))+'<p>Added to your journal</p>',[['Continue',play]])
 }
 if(a.kind==='echo'){
 p.echoes.push(zone)

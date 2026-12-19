@@ -42,10 +42,9 @@ function talk(i,back=play){
   let route=errandOpen(i),opts=[]
   if(route){
     let d=progressOf(10+i)
-    opts.push([d===1?'Continue · '+place:done?'Visit '+place:'Go to '+place,()=>goTrail(10+i,Math.min(1,d))])
-    if(d===1)opts.push(['Return to entrance',()=>goTrail(10+i,0)])
+    opts.push([done?'Mark '+place:'Show me the way · '+place,()=>markSite(10+i,back)])
   }
-  let clue=route?done?'Journey complete.':place+' · Two floors · A dangerous hunt.':'Finish '+errandStory(i,zone-1)[0]+' in '+realms[zone-1][0]+' first.'
+  let clue=route?done?'Journey complete.':place+' · A cave somewhere in this realm.':'Finish '+errandStory(i,zone-1)[0]+' in '+realms[zone-1][0]+' first.'
   dialog(name,'<p>“'+(done?thanks:ask)+'”</p><p>'+clue+'</p>',[...opts,['Back',back]])
 }
 function companions(back){

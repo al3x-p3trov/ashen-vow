@@ -15,6 +15,7 @@ function expectedLevel(a){
   return 6+zone*9+realmDepth(a.hy)*7
 }
 function tuneFoe(a){
+  if(a&&!a.dummy&&typeof rollSkin==='function')rollSkin(a)
   if(!a||a.dummy||a.tuned)return a
   a.tuned=1
   const depth=trip()||a.boss||a.side?0:realmDepth(a.hy)
@@ -29,7 +30,7 @@ let lastTier=-1
 function tickWilds(){
   if(trip()||sanctuaryReturn)return
   const t=realmTier(p.y)
-  if(lastTier>=0&&t>lastTier)say(tierNames[t]+' · foes grow fiercer',2.2)
+  if(lastTier>=0&&t>lastTier)say((typeof biomeName==='function'?biomeName():tierNames[t])+' · foes grow fiercer',2.2)
   lastTier=t
 }
 
@@ -76,7 +77,7 @@ function spawnWilds(){
     if(kind==='mimic')continue
     for(let n=0;n<groupSize[kind];n++){
       const t=R()*Math.PI*2,at=nearFree(s.x+Math.cos(t)*(n?34:0),s.y+Math.sin(t)*(n?34:0),kind==='ogre'?12:8)
-      enemies.push(championRoll(tuneFoe(wildFoe(kind,at.x,at.y)),R))
+      const f=championRoll(tuneFoe(wildFoe(kind,at.x,at.y)),R);f.pack=1;enemies.push(f)
     }
   }
   // A few treasure chests in the deeper realms are not what they seem.
@@ -103,7 +104,7 @@ function championRoll(a,R){
   a.max=a.hp=Math.round(a.max*1.8);a.threat=(a.threat||1)*1.25
   return a
 }
-const foeName=a=>(a.affix?a.affix+' ':'')+({wolf:'Ash wolf',bat:'Carrion bat',crab:'Shellback',spitter:'Bloom spitter',bones:'Restless bones',mimic:'Hungering chest',ogre:'Barrow ogre'}[a.kind]||a.kind[0].toUpperCase()+a.kind.slice(1))
+const foeName=a=>(a.affix?a.affix+' ':'')+({wolf:'Ash wolf',bat:'Carrion bat',crab:'Shellback',spitter:'Bloom spitter',bones:'Restless bones',mimic:'Hungering chest',ogre:'Barrow ogre',wisp:'Ember wisp',stalker:'Night stalker'}[a.kind]||a.kind[0].toUpperCase()+a.kind.slice(1))
 
 // Ambushes spring once per visit when the hero walks into them.
 function tickAmbush(){
@@ -146,9 +147,10 @@ function wildDeath(a){
 function drawCreature(a){
   const f=a.flash>0,step=a.moving?Math.sin(time*16+a.x):0,tint=(c)=>f?'#ffffff':c
   if(a.affix)glow(0,-14,30,'#ffd24a44')
+  if(typeof drawSkinCreature==='function'&&drawSkinCreature(a,tint,step))return true
   switch(a.kind){
     case 'wolf':{
-      const c=tint(['#6f6a74','#5d7288','#5f6f52','#6e5a86','#7a6650','#5b4a66'][zone])
+      const c=tint(['#6f6a74','#5d7288','#5f6f52','#6e5a86','#7a6650','#5b4a66'][(zone+(a.skin||0))%6])
       for(const l of [-9,-3,5,10])rect(l,-7+(l%2?step:-step),3,7,'#1a1620')
       poly(c,-15,-15,6,-16,12,-20,18,-14,13,-10,8,-7,-12,-7,-17,-12)
       poly(tint('#2a2430'),-15,-15,-22,-20,-17,-12)
@@ -161,7 +163,7 @@ function drawCreature(a){
       disk(0,y,5,tint('#5a3e5e'));rect(1,y-1,2,1,'#ff4040');rect(-3,y-1,2,1,'#ff4040')
       break}
     case 'crab':{
-      const c=tint(['#8a4a3a','#3e7f8c','#6b7a3a','#6a4f9a','#8a6a3a','#7a3a5a'][zone])
+      const c=tint(['#8a4a3a','#3e7f8c','#6b7a3a','#6a4f9a','#8a6a3a','#7a3a5a'][(zone+(a.skin||0))%6])
       for(const l of [-14,-8,8,14])rect(l,-6+(l>0?step:-step),2,6,'#1a1416')
       poly(c,-18,-6,-14,-20,0,-25,14,-20,18,-6,0,-9)
       poly(tint('#c9a87a'),-12,-14,-6,-20,6,-20,12,-14,0,-15)
@@ -192,7 +194,7 @@ function drawCreature(a){
       for(const l of [-8,-3,3,8])rect(l,0,2,3+(l>0?step:-step),'#1a1416')
       break}
     case 'ogre':{
-      const c=tint(['#6b5a4a','#4a6a6a','#5b6b4a','#5a4a6a','#6a5a3a','#4a3a4a'][zone])
+      const c=tint(['#6b5a4a','#4a6a6a','#5b6b4a','#5a4a6a','#6a5a3a','#4a3a4a'][(zone+(a.skin||0))%6])
       ctx.scale(1.25,1.25)
       rect(-8,-10,6,10+step,'#1a1416');rect(3,-10,6,10-step,'#1a1416')
       poly(c,-12,-10,-14,-28,-4,-36,10,-32,14,-12)
@@ -211,9 +213,9 @@ const partNames=['Ash fang','Bat membrane','Shell plate','Spore sac','Grave dust
 const rarities=[['Common','#cfd6dc'],['Uncommon','#6fe08a'],['Rare','#58b8ff'],['Legendary','#ffb347']]
 const realmPools=[[1,2,3,5,6,7,25],[2,3,5,6,7,8,26,27],[3,4,6,8,27,28,29],[4,6,7,8,28,29,30],[4,5,6,8,25,29,30],[4,6,7,8,27,28,29,30]]
 function prepareSpoils(){if(p){p.parts??=[0,0,0,0,0,0,0];p.marks??=0}}
-function gearChance(a){return a.ward?1:(a.affix?.45:a.nightWarden?.6:.035+(a.tier||0)*.012)*(hunted(6)?1.3:1)}
+function gearChance(a){return a.ward?1:(a.affix?.45:a.nightWarden?.6:.035+(a.tier||0)*.012+zone*.004)*(hunted(6)?1.3:1)}
 function rollRarity(a){
-  const r=Math.random()+(a.affix?.28:0)+(a.ward?.22:0)+(a.tier||0)*.045
+  const r=Math.random()+(a.affix?.28:0)+(a.ward?.22:0)+(a.tier||0)*.045+zone*.03
   return r>1.14?3:r>.93?2:r>.6?1:0
 }
 function rollItem(rar){

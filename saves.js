@@ -44,6 +44,7 @@ function validateJourney(s){
     if(h.tools!==undefined)check(integer(h.tools,12))
     if(h.scraps!==undefined)check(integer(h.scraps,99))
     if(h.keepsakes!==undefined)check(list(h.keepsakes,17)&&typeof (h.knotUsed??false)==='boolean')
+    if(h.goods!==undefined)check(list(h.goods)&&h.goods.length===goodNames.length&&(h.kit===undefined||list(h.kit,5)))
     if(h.parts!==undefined)check(list(h.parts)&&h.parts.length===partNames.length&&integer(h.marks||0)&&(h.hunted===undefined||list(h.hunted,huntRecipes.length-1)))
     if(h.nightRealms!==undefined)check(list(h.nightRealms,5)&&h.nightRealms.length<=6)
     if(h.eclipse!==undefined)check(integer(h.eclipse,1))

@@ -183,9 +183,11 @@ if(tab!==1){
   opts.push(['More · '+(page+1)+'/'+totalPages,()=>bag(forge,tab,(page+1)%totalPages)])
 }
 if(tab===2)opts.push(['Cycle attuned ›',()=>{cycleAttuned();bag(forge,2,Math.floor(p.spell/4))}])
+opts.push(['Armor',()=>armorMenu(()=>bag(forge,0))])
 opts.push(['Back',forge?level:play])
 let chosen=p[type],rank=p.up[p.weapon],price=(rank+1)*70,ore=rank+1
-let info=[gear()[6]+' · '+damage()+' dmg · '+scalingLabel()+' · '+gear()[5]+' sp',['Blocks 72% · 18 stamina','Blocks 90% · 26 stamina','Blocks 80% · 20 stamina and restores focus'][chosen],spellDesc(chosen)+' · Hold Cast to cycle'][tab]
+// Only describe the open tab: a weapon number is not a valid spell or shield number.
+let info=tab===0?gear()[6]+' · '+damage()+' dmg · '+scalingLabel()+' · '+gear()[5]+' sp':tab===1?['Blocks 72% · 18 stamina','Blocks 90% · 26 stamina','Blocks 80% · 20 stamina and restores focus'][p.shield]:spellDesc(p.spell)+' · Hold Cast to cycle'
 const forgeCap=p.ng?10:8
 if(forge&&tab===0){
   opts.push([rank>=forgeCap?'Fully forged':rank>=maxForge()?'Forge locked · Defeat a ruler':'Forge · '+price+' runes + '+ore+' ore',()=>{p.ore-=ore;p.runes-=price;p.up[p.weapon]++;save();bag(true,0,page)},rank>=maxForge()||p.ore<ore||p.runes<price])
@@ -223,6 +225,7 @@ function enter(i){
 prepareCampaign();p.trip=null;zone=i;fire=0;build();refill();play();say(realms[i][0]+' · '+objective(),3)
 }
 function level(){
+if(typeof prewarm==='function'&&!trip())setTimeout(()=>{if(mode==='menu'&&!trip())prewarm(current().won?zone+1:zone-1)},350)
 let opts=[['Vigor','v'],['Endurance','e'],['Strength','s'],['Mind','m']].map(([n,k])=>[n+' +'+p[k],()=>{p.runes-=cost();p[k]++;p.sp=sp();p.hp=hp();p.mp=mp();save();level()},p.runes<cost()])
 dialog(fires[fire].name+(p.night?' · Night':''),'<p>◆ '+p.runes+' runes · Level up for '+cost()+'</p><p>HP '+hp()+'　Stamina '+sp()+'　Focus '+mp()+'　Damage '+damage()+'</p>',[...opts,['Flasks · '+p.seeds+' seeds',flasks],['Craft',()=>workshop()],['Forge',()=>bag(true)],['Sanctuary',()=>sanctuaryMenu(level)],['Roads',()=>routeBoard(level)],...(trip()?[]:[['Travel',()=>travel()]]),...(!trip()&&zone>0?[['Road back',()=>enter(zone-1)]]:[]),...(!trip()&&current().won&&zone<5?[['Enter '+realms[zone+1][0],()=>enter(zone+1)]]:[]),['Leave',play]])
 }
@@ -250,7 +253,7 @@ if(!current().items){
 let goods=[[1,2,5,6,9],[3,7,10,5,6],[4,8,7,10,5],[2,4,8,9,10],[3,5,6,7,8],[4,9,10,6,7]][zone]
 current().items=goods.map((item,j)=>({...nodes[[17,15,19,0,4][j]],x:nodes[[17,15,19,0,4][j]].x+52,item}))
 }
-loot=current().items;roadEnemies();spawnWilds();scatter();buildStealthAndNight();settleWorld()
+loot=current().items;roadEnemies();spawnWilds();if(typeof spaceOut==='function')spaceOut();scatter();buildStealthAndNight();settleWorld()
 }
 function repairPositions(){
   // A pre-fix blink could leave a marked enemy inside a pillar.
@@ -486,6 +489,22 @@ document.onvisibilitychange=()=>{if(document.hidden&&mode==='play')pause()}
 onblur=()=>{if(mode==='play')pause()}
 document.oncontextmenu=e=>e.preventDefault()
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false})
+// iPhone Safari drops a button's click when the tap jitters, because touchmove is prevented.
+// Menu buttons therefore fire when a touch lifts on them; the late native click is swallowed.
+let tapDown=null,swallowEl=null,swallowUntil=0
+const tapButton=t=>{const b=t?.closest?.('button');return b&&!b.classList.contains('action')&&!['rest','ride','art'].includes(b.id)?b:null}
+document.addEventListener('pointerdown',e=>{const b=e.pointerType!=='mouse'&&tapButton(e.target);tapDown=b?{b,id:e.pointerId}:null},true)
+document.addEventListener('pointerup',e=>{
+  const t=tapDown;tapDown=null
+  if(!t||t.id!==e.pointerId)return
+  const b=tapButton(document.elementFromPoint(e.clientX,e.clientY))
+  if(b!==t.b||b.disabled)return
+  swallowEl=b;swallowUntil=performance.now()+700;b.click()
+},true)
+document.addEventListener('click',e=>{
+  if(!e.isTrusted||!swallowEl||performance.now()>swallowUntil)return
+  e.stopImmediatePropagation();e.preventDefault();swallowEl=null
+},true)
 function burst(a,c){for(let i=0;i<14;i++)fx.push({x:a.x,y:a.y-10,vx:Math.random()*90-45,vy:Math.random()*90-65,c,t:.4})}
 function arcHit(a,b,r,half){return D(a,b)<r&&(half>=Math.PI||Math.cos(a.dir-angle(a,b))>Math.cos(half))&&sight(a,b)}
 function pickup(item,rar){
@@ -530,12 +549,14 @@ if(p.armor===3)p.hp=Math.min(hp(),p.hp+4)
 if(crafted(10))p.hp=Math.min(hp(),p.hp+3)
 if(p.role===4)p.hp=Math.min(hp(),p.hp+5)
 if(relic(0))p.hp=Math.min(hp(),p.hp+5)
-let gain=Math.round((a.nightWarden?560+zone*240:a.boss?850+zone*250:a.ward?180:a.big?75:40)*(typeof ngRuneMult==='function'?ngRuneMult():1))
+let gain=Math.round((typeof runeReward==='function'?runeReward(a):a.nightWarden?560+zone*240:a.boss?850+zone*250:a.ward?180:a.big?75:40)*(typeof ngRuneMult==='function'?ngRuneMult():1))
 gain=Math.round(gain*(1+(a.tier||0)*.12)*(1+.05*keepsakeCount(1)))
 if(hasGift(2))p.encore=time+3
 if(crafted(9))gain=Math.round(gain*1.2)
+if(typeof kitted==='function'&&kitted(4))gain=Math.round(gain*1.1)
+const goodsText=typeof commonDrop==='function'?commonDrop(a)||'':''
 if(p.role===7)gain=Math.round(gain*1.3)
-p.runes+=gain+zone*10;p.ore+=a.boss?5:a.nightWarden?4:a.ward?2:0;say('+'+(gain+zone*10)+' runes',1)
+p.runes+=gain+zone*10;p.ore+=a.boss?5:a.nightWarden?4:a.ward?2:0;say('+'+(gain+zone*10)+' runes'+goodsText,1.3)
 if(a.eclipse){eclipseSlain(gain+zone*10);return}
 if(a.nightWarden){
   if(!p.nightSlain.includes(zone))p.nightSlain.push(zone)
@@ -554,7 +575,7 @@ if(zone===2)roadObjects()
 
 let last=zone===5
 if(last){chooseEndingDialog(gain);return}
-dialog(realms[zone][1]+' slain','<p>+'+(gain+zone*10)+' runes · +5 ore</p><p>'+(zone===2?'Somewhere behind you, three instruments wake. Check your journal.':'The road to '+realms[zone+1][0]+' is open.')+'</p>',[['Enter '+realms[zone+1][0],()=>enter(zone+1)],['Explore',play]])
+dialog(realms[zone][1]+' slain','<p>+'+(gain+zone*10)+' runes · +5 ore</p><p>'+(zone===2?'Somewhere behind you, three instruments wake. Check your journal.':'The mountain pass north to '+realms[zone+1][0]+' is open.')+'</p>',[['Enter '+realms[zone+1][0],()=>enter(zone+1)],['Explore',play]])
 }else if(spoil)loot.push(spoil)
 save()
 }else if(!fromStatus){
@@ -572,6 +593,7 @@ if(p.roll>0||p.immune>0||mode!=='play')return
 if(p.riding){p.riding=false;p.mountWindow=.35}
 if(crafted(5))amount*=.92
 if(hunted(2))amount*=.93
+if(typeof kitted==='function'&&kitted(3))amount*=.95
 amount*=1-.02*keepsakeCount(0)
 if(hasCharm(7))amount*=.9
 amount*=1-armorMitigation()
@@ -614,7 +636,7 @@ if(castHeld||keys.KeyQ){
 }else{castHold=0;castCycled=false}
 updateSpirits(dt)
 p.mp=Math.min(mp(),p.mp+dt*(4+effective(p.m,12)*.13+(crafted(8)?2:0))*(relic(1)?1.35:1))
-if(!p.delay&&!guarding())p.sp=Math.min(sp(),p.sp+dt*(relic(4)?49:35)*(hasCharm(5)?1.35:1)*(p.armor===1?1.05:1)*((p.vialStamina||0)>0?1.8:1))
+if(!p.delay&&!guarding())p.sp=Math.min(sp(),p.sp+dt*(relic(4)?49:35)*(hasCharm(5)?1.35:1)*(p.armor===1?1.05:1)*(typeof kitted==='function'&&kitted(5)?1.1:1)*((p.vialStamina||0)>0?1.8:1))
 let [x,y]=direction();p.moving=!!(x||y)
 if(p.roll){const rSpeed=[272,244,214][loadTier()];move(p,Math.cos(p.dir)*dt*rSpeed,Math.sin(p.dir)*dt*rSpeed)}
 else{
@@ -633,7 +655,7 @@ if(p.pending&&(p.pending.t-=dt)<=0){let a=p.pending;p.pending=null;strike(a.heav
 if(mode!=='play')return
 projectiles(dt)
 if(mode!=='play')return
-gather();if(trip())trialTick(dt);else{touchRoad();tickAtlas(dt);tickSecrets();tickWilds();tickAmbush()}
+gather();if(trip())trialTick(dt);else{touchRoad();tickAtlas(dt);tickSecrets();tickWilds();tickAmbush();tickPasses()}
 if(mode!=='play')return
 if(!trip()&&!relic(zone)&&D(p,nodes[vault()])<28){
 if(enemies.some(a=>a.i===vault()&&a.hp>0))say('Clear the chamber to claim the relic',1)
@@ -676,7 +698,7 @@ function bar(x,y,w,n,c,h=6){rect(x-2,y-2,w+4,h+4,'#100d17');rect(x-1,y-1,w+2,h+2
 function draw(){
 let X=Math.round(p.x-W/2),Y=Math.round(p.y-H*.54)
 ctx.save();ctx.translate(-X,-Y);rect(X,Y,W,H,'#101420');ctx.drawImage(terrain,0,0)
-drawLights();drawCaches();drawWorldFeatures();drawSteles();drawSecrets();drawBeacons();if(trip())drawTrial();else if(!sanctuaryReturn){drawRoad();drawTravellers()}
+drawLights();drawCaches();drawWorldFeatures();drawSteles();drawSites();drawTraders();drawSecrets();drawPasses();drawWeather();drawBeacons();if(trip())drawTrial();else if(!sanctuaryReturn){drawRoad();drawTravellers()}
 if(!sanctuaryReturn)fires.forEach((a,i)=>{
 if(current().lit.includes(i))shrine(a)
 else{shadow(a.x,a.y,12);rect(a.x-10,a.y-5,20,6,'#645455');glow(a.x,a.y-13,28,'#badeff80');label('♢',a.x,a.y-8+2*Math.sin(time*3),18,'#d7f0ff')}
@@ -785,7 +807,7 @@ function frame(t){
   }catch(error){recoverFrame(error)}
 }
 requestAnimationFrame(frame)
-const release='ashen-vow-wilds-1'
+const release='ashen-vow-realms-1'
 function offlineBadge(){
   let status=$('status').textContent
   for(const el of document.querySelectorAll('.offlineBadge')){

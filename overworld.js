@@ -162,6 +162,7 @@ function buildOverworld(){
   strip(1548,210,64,380);strip(1240,185,340,50)
   if(current().open){strip(192,210,56,380);strip(220,185,340,50)}
   for(const i of current().open?[21,22,23,24]:[21,24])disk(nodes[i].x,nodes[i].y,i===24?178:118)
+  if(typeof carvePasses==='function')carvePasses(strip)
 
   // Rocks, trees, pools and ruins break up the open ground away from roads and anchors.
   const keep=[...nodes.slice(0,20).map(a=>({x:a.x,y:a.y,r:118})),
@@ -229,9 +230,12 @@ function buildOverworld(){
     }
   }
   themeRoads()
+  if(typeof paintBiomes==='function')paintBiomes()
   migrateLayout(current())
   prepareAtlas()
   prepareSecrets()
+  if(typeof prepareSites==='function')prepareSites()
+  if(typeof prepareTraders==='function')prepareTraders()
   // Runes dropped in the old layout move to the nearest reachable ground.
   if(typeof drop!=='undefined'&&drop&&drop.zone===zone&&!drop.road&&!free(drop.x,drop.y,6))Object.assign(drop,nearFree(drop.x,drop.y))
 }

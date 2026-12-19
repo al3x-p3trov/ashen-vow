@@ -248,10 +248,10 @@ function roadChapters(i,back,tab=0,selected){
   for(let j=0;j<3;j++){
     const d=page*3+j
     let label=entry[j],disabled=d>progress
-    opts.push([(d<progress?'✓ ':disabled?'◇ ':'▶ ')+label,()=>goTrail(i,d),disabled])
+    opts.push([(d<progress?'✓ ':disabled?'◇ ':'▶ ')+label,()=>markSite(i,()=>roadChapters(i,back,tab,page)),disabled])
   }
   dialog(roadNames[zone][i]+' · '+(page+1)+'/'+n,
-    '<p class="lead">'+(locked?'Finish the preceding chapter to follow this lead.':done&&page===n-1?testimonies[zone][i]:entry[5])+'</p><div id="stages"></div><p>'+(done?'Chapter complete':locked?'Sealed':'Each place has its own checkpoint.')+'</p>',[
+    '<p class="lead">'+(locked?'Finish the preceding chapter to follow this lead.':done&&page===n-1?testimonies[zone][i]:entry[5])+'</p><div id="stages"></div><p>'+(done?'Chapter complete':locked?'Sealed':'Find the castle in the realm and go in.')+'</p>',[
     ['‹ Earlier',()=>roadChapters(i,back,tab,page-1),page===0],
     ['Later ›',()=>roadChapters(i,back,tab,page+1),page>=n-1],
     ['Back',()=>routeBoard(back,tab)]])

@@ -31,8 +31,8 @@ function effective(n,knee){
   const over=Math.max(0,n-knee)
   return Math.min(n,knee)+over*knee/(2*knee+over)
 }
-const hp=()=>100+Math.round(13*effective(p.v,14))+(crafted(0)?25:0)+(hasCharm(0)?35:0)+(hunted(4)?40:0)
-const sp=()=>100+Math.round(8*effective(p.e,10))+(crafted(1)?20:0)+(hasCharm(1)?25:0)+(hunted(5)?25:0)
+const hp=()=>100+Math.round(13*effective(p.v,14))+(crafted(0)?25:0)+(hasCharm(0)?35:0)+(hunted(4)?40:0)+(typeof kitted==='function'&&kitted(0)?15:0)
+const sp=()=>100+Math.round(8*effective(p.e,10))+(crafted(1)?20:0)+(hasCharm(1)?25:0)+(hunted(5)?25:0)+(typeof kitted==='function'&&kitted(1)?15:0)
 const mp=()=>80+Math.round(8*effective(p.m,14))+(crafted(2)?25:0)+(hasCharm(2)?30:0)
 const cost=()=>levelCost(p.v+p.e+p.s+p.m)
 const crowns=()=>p.regions.filter(r=>r.won).length
@@ -53,6 +53,7 @@ function damage(w=p.weapon){
   if((p.vialShroud||0)>0)scale*=1.18
   if(crafted(3))scale*=1.08
   if(hunted(0))scale*=1.06
+  if(typeof kitted==='function'&&kitted(2))scale*=1.05
   scale*=1+.03*keepsakeCount(2)
   if(relic(5))scale*=1.14
   if(hasCharm(3))scale*=1.12

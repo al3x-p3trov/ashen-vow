@@ -162,6 +162,7 @@ function windUp(a,type,power,r,h,delay){
     a.toX=p.x+Math.cos(a.dir)*40;a.toY=p.y+Math.sin(a.dir)*40
     if(!validLanding(a)){a.toX=a.x;a.toY=a.y}
   }
+  if(typeof aimSpecial==='function')aimSpecial(a,type)
   hazardPattern(a,power);bossHazards(a,power)
   if(D(a,p)<205)tone(a.boss?170:260,.14,'triangle',440)
 }
@@ -170,6 +171,7 @@ function validLanding(a){
   return free(point.x,point.y,12)&&free(point.x,point.y,a.boss?11:6)&&sight(p,point)
 }
 function resolveMove(a,power,d){
+  if(typeof specialMove==='function'&&specialMove(a,power))return
   const rage=a.boss&&a.phase>1,type=a.type
   a.state='recover';a.timer=a.rival?.trait==='Vengeful'?.47:a.side?.83-a.phase*.09:rage?.66:a.boss?.97:a.kind==='archer'?1.29:.84
   a.timer*=(1-(a.tier||0)*.07)*(a.affix==='Frenzied'?.7:1)

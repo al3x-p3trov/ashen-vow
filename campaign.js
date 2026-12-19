@@ -242,7 +242,7 @@ function sameDrop(){return drop&&drop.zone===zone&&(drop.road||'')===(trip()?tra
 const cleared=i=>!!p.trails[trailKey(i,depths(i)-1)]?.won||i<2&&p.honours?.includes(zone*2+i)
 const storyReady=()=>cleared(0)&&cleared(1)
 const pathSeed=()=>trip()?p.seed+zone*12823+trip().i*719+trip().d*2377:0
-const trailTitle=()=>bookTitle()+' · '+(trip().d+1)+'/'+depths(trip().i)
+const trailTitle=()=>bookTitle()+' · '+(typeof floorLabel==='function'?floorLabel(trip().i,trip().d):(trip().d+1)+'/'+depths(trip().i))
 const finalDepth=()=>trip().d===depths(trip().i)-1
 function routeBoard(back=pause,tab=0){
   if(trip())return trailMenu()
@@ -261,9 +261,9 @@ function routeDetail(i,back,tab){
   let opts=[]
   if(!lock)for(let d=0;d<depths(i);d++){
     let k=trailKey(i,d)
-    opts.push([(p.trails[k]?.won?'✓ ':'')+'Depth '+(d+1),()=>goTrail(i,d),d>0&&!p.trails[trailKey(i,d-1)]?.won])
+    opts.push([(p.trails[k]?.won?'✓ ':'')+'Depth '+(d+1),()=>markSite(i,()=>routeDetail(i,back,tab)),d>0&&!p.trails[trailKey(i,d-1)]?.won])
   }
-  dialog(roadNames[zone][i],'<p>'+text+'</p><p>Entering rests your hero. Each depth has its own checkpoint.</p>',[...opts,['Back',()=>routeBoard(back,tab)]])
+  dialog(roadNames[zone][i],'<p>'+text+'</p><p>Find the stronghold in the realm and go in. Each depth has its own checkpoint.</p>',[...opts,['Back',()=>routeBoard(back,tab)]])
 }
 function goTrail(i,d){
   if(!trip())p.returnFire=fire
@@ -273,11 +273,11 @@ function goTrail(i,d){
   build();refill();play();say(trailTitle()+' · '+trialObjective(),4)
 }
 function leaveTrail(){
-  p.trip=null;fire=p.returnFire||0;build();refill();play();say(realms[zone][0])
+  p.trip=null;fire=p.returnFire||0;build();refill();if(typeof returnToSite==='function')returnToSite();play();say(realms[zone][0])
 }
 function trailMenu(){
   let {i,d}=trip(),opts=[]
-  if(current().won&&!finalDepth())opts.push(['Descend',()=>goTrail(i,d+1)])
+  if(current().won&&!finalDepth())opts.push(['Descend',()=>goTrail(i,nextFloor(i))])
   dialog(trailTitle(),'<p>'+trialObjective()+'</p><p>Returning restores flasks and resets ordinary enemies. Completed objectives stay cleared.</p>',[...opts,['Return to realm',leaveTrail],['Resume',play]])
 }
 function rival(i){
@@ -346,11 +346,11 @@ function trialTick(dt=1/90){
 function finishTrial(){
   let {i,d}=trip(),end=finalDepth(),prize=hasBoss()?600+zone*240:160+zone*65
   if(current().won)return
-  current().won=true;p.runes+=prize;p.ore+=hasBoss()?5:1;shots=[];zones=[];p.pending=null
+  current().won=true;if(typeof foldFloors==='function')foldFloors();p.runes+=prize;p.ore+=hasBoss()?5:1;shots=[];zones=[];p.pending=null
   let desc=end?testimonies[zone][i]:'The way down is open.'
   if(isStory()&&!end){
-    let next=chronicle[zone][i][Math.floor((d+1)/3)]
-    desc=hasBoss()?chapter()[3]+' fell. '+next[5]:'Continue to '+next[(d+1)%3]+'. '+chapter()[5]
+    const nd=nextFloor(i),next=chronicle[zone][i][Math.floor(nd/3)]
+    desc=hasBoss()?chapter()[3]+' fell. '+next[5]:'Continue to '+next[nd%3]+'. '+chapter()[5]
   }
   if(i===9){
     desc='The seventh voice was your own. The sea returns every missing boat. Your flask now restores all focus and health.'
@@ -366,7 +366,7 @@ function finishTrial(){
     else {p.ore+=5;desc='Duplicate charm · +5 extra ore'}
   }
   save()
-  dialog(trailTitle(),'<p>'+desc+'</p><p>+'+prize+' runes</p>',[end?['Return to realm',leaveTrail]:['Descend',()=>goTrail(i,d+1)],['Explore',play]])
+  dialog(trailTitle(),'<p>'+desc+'</p><p>+'+prize+' runes</p>',[end?['Return to realm',leaveTrail]:['Descend',()=>goTrail(i,nextFloor(i))],['Explore',play]])
 }
 function drawTrial(){
   if(expedition())return drawMission()

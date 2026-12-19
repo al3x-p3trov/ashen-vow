@@ -46,11 +46,15 @@ return true
 }
 function build(){
   // Drawing directly into one persistent surface avoids two 1800² canvases and a copy on iOS.
+  if(typeof passState!=='undefined')passState=''
+  if(typeof recall==='function'&&recall())return
   if(!terrain){terrain=document.createElement('canvas');terrain.width=terrain.height=size}
+  if(typeof freshCanvas==='function')freshCanvas()
   spotCache.clear()
   const tiles=terrain.getContext('2d',{alpha:false})
   tiles.save()
   try{paintInto(tiles,()=>{buildTerrain();sceneDetails()})}finally{tiles.restore()}
+  if(typeof remember==='function')remember()
 }
 function buildTerrain(){
 field=null;floorPlan=null
@@ -184,6 +188,8 @@ rect(10,-14,3,2,'#ff4537');ctx.restore();return
 }
 let step=a.moving?Math.sin(time*16)*2:0
 let dark='#11111d',metal=a.flash>0?'#fff':hero?'#c2bbb1':b?accent:a.big?'#ac8c75':'#938893',shade=hero?'#535766':'#4a3848',cape=hero?(dyes[costume.dye]||'#bd3429'):b?['#6c1533','#206680','','#654682','#77411e','#8b1238'][form]:'#342136'
+const sk=!hero&&!b&&typeof skinColors==='function'?skinColors(a):null
+if(sk){metal=sk.metal;shade=sk.shade;cape=sk.cape}
 if(b&&form===5){
 disk(0,-24,14,'#ffb35b');disk(0,-24,13,dark)
 for(let s of [-1,1])poly(cape,0,-12,s*25,-30,s*20,-15,s*23,-17,s*14,-6)
@@ -203,6 +209,7 @@ rect(-6,-18,13,12,dark);rect(-4,-17,9,9,shade);rect(-4,-15,8,2,metal)
 rect(-8,-18,6,6,shade);rect(-8,-18,6,2,metal)
 rect(-6,-26,13,9,dark);rect(-5,-27,11,7,metal);rect(-5,-25,4,5,shade);rect(0,-24,7,2,dark)
 rect(3,-23,3,1,hero?'#ffc766':'#ff4232');rect(-6,-19,12,3,cape)
+if(!hero&&!b&&typeof foeGear==='function')foeGear(a,cape,metal)
 if(!hero&&!b&&households.some(pair=>pair.includes(a.kind))){
   cape=({cinder:'#c04831',duelist:'#ff8159',tollkeeper:'#e8b560',siren:'#2fe7dc',mantis:'#7eac58',thornbow:'#be6484',shade:'#804db8',prism:'#ac95ff',bulwark:'#b5833c',mortar:'#b9522a',herald:'#ebb3c4',eater:'#804484'})[a.kind]
   specialist(a,cape,metal)

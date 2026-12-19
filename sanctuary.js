@@ -63,7 +63,7 @@ function worldInteraction(){
     return null
   }
   if(!trip()){
-    const st=steleInteraction()||secretInteraction()
+    const st=steleInteraction()||secretInteraction()||(typeof siteInteraction==='function'?siteInteraction():null)||(typeof traderInteraction==='function'?traderInteraction():null)
     if(st)return st
     const r=current(),south=southGatePlinth()
     if(!r.shortcut&&D(p,northGatePlinth)<28)return {...northGatePlinth,prompt:'✦ Unseal shortcut',act:()=>{

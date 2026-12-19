@@ -3,17 +3,17 @@
 // moon, sun lenses that burn a crystal seal by day, and an iron giant that wanders off its
 // trapdoor after dark. Spend the night in four realms and the Crimson Eclipse tears open.
 // Saved fields are optional: region.secrets (opened ids), hero.nightRealms and hero.eclipse.
-const secretKinds=[['shade'],['tide'],['thorn'],['lens','shade'],['thorn','giant'],['lens','shade']]
+const secretKinds=[['shade','thorn','giant'],['tide','lens','shade'],['thorn','tide','giant'],['lens','shade','tide'],['thorn','giant','lens'],['lens','shade','giant']]
 const secretBook={
   tide:{name:'Sunken vault',gate:'Tidal sluice',open:()=>p.night,
-    hint:'Water fills the old sluice by day. When the moon pulls the tide away, the way below is dry.'},
+    hint:'The way is flooded. You cannot reach what lies beyond.'},
   thorn:{name:'Briar hollow',gate:'Thorn wall',open:()=>p.night,
-    hint:'These thorns turn toward the sun. After dark they sleep and curl aside.'},
+    hint:'A wall of thorns blocks the way.'},
   shade:{name:'Moonlit reliquary',gate:'Broken bridge',open:()=>p.night,
-    hint:'The bridge here was built of shadow. Only moonlight gives it weight.'},
+    hint:'The bridge is broken. You cannot reach the chest.'},
   lens:{name:'Sunlit cache',gate:'Crystal seal',open:()=>current().secrets.includes('lens'),
-    hint:'A crystal seal. Somewhere close, a sun lens waits for daylight.'},
-  giant:{name:'Giant\'s trapdoor',hint:'An iron giant sleeps on a trapdoor. Giants like these walk at night.'}
+    hint:'A crystal seal bars the way. It will not break.'},
+  giant:{name:'Giant\'s trapdoor',hint:'An iron giant sleeps here. It will not move.'}
 }
 let secrets=[],gateState='',eclipsePortal=null
 
@@ -35,7 +35,9 @@ function carveSecrets(){
   for(const kind of secretKinds[zone]){
     let made=null
     if(kind==='giant'){
-      for(const k of [...Array(20).keys()].filter(k=>!used.has(k)).sort(()=>R()-.5)){
+      const order=[...Array(20).keys()].filter(k=>!used.has(k))
+      for(let i=order.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+      for(const k of order){
         const a=nodes[k],turn=R()*Math.PI*2
         for(let s=0;s<16&&!made;s++){
           const t=turn+s*Math.PI/8,ux=Math.cos(t),uy=Math.sin(t),x=a.x+ux*70,y=a.y+uy*70
@@ -114,12 +116,12 @@ function secretInteraction(){
     if(s.kind==='giant'){
       if(D(p,s)<34){
         if(giantAway(s)&&!done)return {x:s.x,y:s.y,prompt:'✦ Open the trapdoor',act:()=>claimSecret(s)}
-        if(!giantAway(s))return {x:s.x,y:s.y,prompt:'✦ Examine the sleeping giant',act:()=>secretHint(s)}
+        if(!giantAway(s))return {x:s.x,y:s.y,prompt:'✦ Examine the giant',act:()=>secretHint(s)}
       }
       continue
     }
     if(s.lens&&D(p,s.lens)<28&&!r.secrets.includes('lens'))
-      return {x:s.lens.x,y:s.lens.y,prompt:'✦ Turn the sun lens',act:()=>turnLens(s)}
+      return {x:s.lens.x,y:s.lens.y,prompt:'✦ Examine the lens',act:()=>turnLens(s)}
     if(!done&&D(p,s)<30&&book.open())return {x:s.x,y:s.y,prompt:'✦ Open '+book.name.toLowerCase(),act:()=>claimSecret(s)}
     if(!book.open()&&D(p,s.gate)<44)return {...s.gate,prompt:'✦ Examine '+book.gate.toLowerCase(),act:()=>secretHint(s)}
   }
@@ -127,10 +129,10 @@ function secretInteraction(){
 }
 function secretHint(s){
   const book=secretBook[s.kind]
-  dialog(book.gate||book.name,'<p>'+book.hint+'</p><p>'+(p.night?'It is night.':'It is day.')+' Pass time at any flame\'s Sanctuary.</p>',[['Continue',play]])
+  dialog(book.gate||'Iron giant','<p>'+book.hint+'</p>',[['Continue',play]])
 }
 function turnLens(s){
-  if(p.night){dialog('Sun lens','<p>The lens is cold and dark. It needs the sun.</p>',[['Continue',play]]);return}
+  if(p.night){dialog('Lens','<p>Nothing happens.</p>',[['Continue',play]]);return}
   const r=current();r.secrets.push('lens');applyGates(true)
   chime(660);tone(990,.6,'sine',1320);burst(s.gate,'#fff2b0');burst(s.lens,'#fff2b0')
   save()
@@ -143,7 +145,7 @@ function claimSecret(s){
   const runes=Math.round((700+zone*350)*(typeof ngRuneMult==='function'?ngRuneMult():1)),mat=(zone+secrets.indexOf(s))%6
   p.runes+=runes;p.ore+=3;p.stock[mat]=(p.stock[mat]||0)+2
   chime(523);tone(784,.5,'sine',1046);burst(s,'#ffe2a0');save()
-  dialog(secretBook[s.kind].name,'<p>Hidden from the '+(secretBook[s.kind].open&&s.kind==='lens'?'night':'day')+' for an age.</p><p>+'+runes+' runes · +3 ore · +2 '+material[mat]+'</p>',[['Continue',play]])
+  dialog(secretBook[s.kind].name,'<p>+'+runes+' runes · +3 ore · +2 '+material[mat]+'</p>',[['Continue',play]])
 }
 
 // The Crimson Eclipse: a secret foe for heroes who walked the night in four realms.
@@ -211,7 +213,20 @@ function markSecrets(mark){
   for(const s of secrets)if(!r.secrets.includes(s.kind))mark(s,'#ffe2a0','◇',16)
   if(eclipsePortal)mark(eclipsePortal,'#ff4a4a','☾',20)
 }
-function secretRumour(){
+// Secrets are hinted only in the field notes: the second and fourth note of each realm.
+const secretWhispers={
+  tide:'The sisters bailed the low cellar only after dark, when the moon drew the water back to sea.',
+  thorn:'From the gardener\'s ledger: the briars turn their faces to the sun, and close their arms when it is gone.',
+  shade:'The bridgewright laid his last span in dark stone. Only moonlight was ever strong enough to hold it.',
+  lens:'At noon the glassmakers turned their great lens on the seal, and the crystal ran like water.',
+  giant:'The iron watchman sleeps on his door through the day. When the lamps are lit he walks his rounds.'
+}
+function noteWhisper(id){
+  const z=Math.floor(id/4),k=[1,3,2].indexOf(id%4),kind=secretKinds[z]?.[k]
+  return kind?'<p><i>'+secretWhispers[kind]+'</i></p>':''
+}
+function secretRumour(){return ''}
+function oldRumour(){
   const s=secrets.find(s=>!current().secrets?.includes(s.kind))
   return s?'Carved beneath the survey: “'+secretBook[s.kind].hint+'”':''
 }

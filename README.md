@@ -1,91 +1,88 @@
-# Ashen Vow - The Long Vigil
+# Ashen Vow — The Long Vigil
 
 **[Play Ashen Vow on GitHub Pages](https://al3x-p3trov.github.io/ashen-vow/)**
 
-Explore six realms in a single-player action RPG built for landscape phones and desktop browsers. Choose from eight classes, hunt randomized rivals and uncover hidden roads. After setup and a successful offline check, you can play without a connection. Canvas draws the world and Web Audio generates the sounds.
+An Elden Ring–inspired open-world action RPG built for landscape phones and desktop browsers—100% offline with zero external assets. Canvas draws the world, Web Audio synthesizes every sound, and your journey stays entirely on your device.
 
-## Character slots
+*Current offline release:* `ashen-vow-covenant-1`
 
-Keep up to **eight characters** on the same device. Each slot has its own class, world layout, inventory, checkpoints and story progress. Existing players will find their original hero in **slot 1**.
+---
 
-- **Create** — Open **Saves** on the title screen or in Pause. Select an empty slot and choose **Create hero**.
-- **Switch** — Open **Saves**, select a character and tap **Play hero**. The game saves the current character before switching. **Continue** resumes your last active slot.
-- **Back up** - For one hero, select it and choose **Export Save**. For the entire roster, choose **Saves > All 8 slots > Export all**.
-- **Recover** — **Clear slot** requires confirmation. Select the same slot and choose **Restore previous** to recover its last cleared or replaced character. Each slot keeps one recovery copy.
+## Highlights
 
-Slots are local to the browser or installed web app. Switching on the same device works offline without file transfers. Clearing website data removes local slots and recovery copies.
+- **Seamless `3×3` continent:** Six main crown realms and three optional corner island realms linked by walkable, boss-gated borders—plus unmarked crossings waiting to be discovered. Return routes stay open once a realm has been visited.
+- **Horseback exploration:** Gallop smoothly with synthesized hoofbeats and dust/splash trails, ride past regular foes without forced dismounts, shoot from the saddle, drink flasks while riding, kindle flames and chart map steles on the move, cross shallow river fords, and vault terrain with Spirit-Springs.
+- **Fogged parchment maps:** Maps fill in as you ride, with map steles charting half a realm at a time, up to six custom beacons, cartographer scraps, and a **Kingdom Map** (`Map → World`) that plots live golden riding trails across realm borders.
+- **Deep RPG builds:** Eight starting callings, **eight attributes** (`VIG`, `MND`, `END`, `STR`, `DEX`, `INT`, `FAI`, `ARC`) with secondary effects (cast speed, riposte damage, saddle stability, attunement slots, item discovery, and ailment buildup), a live before/after level-up allocator, **ten weapon affinities** (including Keen, Quality, and Sacred), Battle Vows & Weapon Arts, Spirit Echoes (`+1` to `+10`), a Wondrous Vial, and quick-slot tools & blade greases.
+- **Two-track smithing & bell bearings:** Standard Smithing Stones (`+1..+12`, `+15` in NG+) and Somber Stones (`+1..+10`) for unique armaments, plus ten collectible **Bell Bearings** offered at the persistent Twin-Bell Shrine inside Sanctuary (linked from traders as well).
+- **Merchants & item lore:** Two-pane shop UI with **Buy**, **Sell**, and **Rumours** tabs, live stat comparisons, bulk Buy/Sell controls, and an item lore dictionary spanning every weapon, shield, armour set, charm, spell, spirit, material, stone, bearing, and key item.
+- **Focused dungeons & open-world pacing:** Two-floor story castles (with chapter recordings gathered in floor 1 archives), stronghold hunts, specialized crystal mines, root catacombs, and traveller grottos with doorway preview badges, wider overworld spacing, and outer-edge muster grounds for focused rune/material farming.
+- **Day/Night Vigil & dynamic world:** Passing time to night boosts rune gains and item discovery, spawns rare night-only harvestables and dangerous roaming foes, and shifts parts of the world. Roaming world events and sudden scaled phantom duels keep the roads unpredictable.
+- **Numbered note archive:** Five numbered pages per realm read in sequence inside the Journal's **World Archive**, with rough location hints for unfound pages, alongside 54 field recordings, loose leaves, carved verses, bestiary, relics, and achievements.
+- **Customizable touch HUD:** Unified tabbed menus with pinned Back/Leave footers, concise first-time hints, and an interactive drag-and-drop control editor (`Pause → Settings → Customize controls`) with scale, opacity, and four layout presets saved locally outside journey slots.
+- **Endgame & replayability:** Three difficulty options (`Story`, `Normal`, `Hard`), Sanctuary sparring courtyard, the Court of Echoes challenge arena, Rebirth respeccing, multiple endings, and New Game+ (`NG+`).
 
-## Hosting
+---
 
-Use this folder as the root of a GitHub Pages repository. Put index.html alongside sw.js, manifest.json, both PNG icons, interface.css and all JavaScript files. In repository Settings → Pages, publish from the main branch and root folder. The relative paths also support hosting the complete folder under an existing Pages site.
+## Play & Controls
 
-Opening `index.html` directly is a file preview, not an installed PWA test. The preview can display **Offline ready** without a service worker; do not use that badge to verify the iPhone installation. Service workers need HTTPS or localhost. For local testing, run `python -m http.server 8000 --bind 127.0.0.1` from this folder and open http://localhost:8000/ on that computer.
+Walk up to an unlit hollow diamond and tap the flame prompt (or press `E`) to claim it as a checkpoint. Rest at any lit flame to refill flasks, level up, forge, craft, pass time between day and night, visit Sanctuary, or fast travel. Tap a discovered gold flame on the map for local travel, or use `Map → World` to plot a trail across the continent.
 
-## Before your flight
-
-1. While online, open [Ashen Vow](https://al3x-p3trov.github.io/ashen-vow/) in Safari. Use Share → Add to Home Screen. Enable Open as Web App if offered.
-2. Launch from the new icon while still online. Rotate to landscape and wait for **Offline ready**. Start your game here. Treat the Home Screen installation and Safari tab as separate saves. If the title on the hosted build differs from this README, it may be serving an earlier release.
-3. Pause, return to the title, close the app, enable Airplane Mode and turn Wi-Fi off. Reopen from the icon and verify Continue works before leaving coverage.
-4. Keep that installation and its website data. The save and game cache are local. Clearing data, removing the app or device storage eviction can lose progress or require an online reload. No cloud backup.
-
-## Play
-
-Each of the six realms has 25 rooms including hidden spaces, three flames and a northern arena. Complete both story roads and defeat the two wardens marked with red diamonds to unlock the northern arena. Follow the journal clues for the final gate. After a boss victory you can enter the next realm immediately or use the onward option at a flame later.
-
-Walk up to a hollow diamond and tap the flame or press E once. Claiming it sets your checkpoint without refreshing foes. Tap again to rest, restore your flasks, level up, forge or travel. Tap a discovered gold flame on the map for local travel. Choose Fast travel for other realms. Warping also rests your character and resets common enemies. Your old rune pile stays in its original realm until collected or replaced on death.
-
-Walk over cyan treasure to pick it up. A pike lies east of the starting flame in the Ashlands. Gear lets you switch weapons, shields and spells. Duplicates become ore. Spend ore and runes at the forge for up to eight upgrades per weapon. Clear the enemies from a gold star chamber and stand at its center for a permanent relic.
-
-Roll when the melee warning turns white. A roll can cancel an attack and protects you throughout its 0.36 second animation. The following 0.10 seconds are vulnerable recovery. Hold Heavy to unleash a stance-breaking charged blow, or tap Light near a stance-broken foe for a critical riposte. Time Guard right on impact to deflect without chip damage, or tap Heavy immediately after blocking for a Guard Counter. Spells consume regenerating blue focus (hold Cast or press C to cycle attuned spells and zero-focus tools).
+Combat revolves around stamina, positioning, and stance:
+- **Roll** when a melee warning flashes white for invincibility frames.
+- **Hold Heavy** for a charged stance-breaking blow, then **tap Light** on a stance-broken foe for a critical riposte.
+- **Time Guard** on impact to deflect without chip damage, or **tap Heavy** after blocking for a Guard Counter.
+- Staggering, freezing, or breaking an enemy's stance cancels its active windups, projectiles, and ground hazard telegraphs.
+- Boss arenas seal behind a golden fog wall while the fight is active; flames project a sanctuary ward that repels ordinary foes and blocks incoming attacks.
 
 | Action | Key |
 | --- | --- |
-| Move | WASD or arrows |
-| Light / heavy (hold to charge) | J / K |
-| Roll | Space |
-| Guard / timed deflect | Hold L |
-| Cast / hold to cycle spell or tool | Q (or C) |
-| Heal & Wondrous Vial | F |
-| Battle Vow / class skill | B |
-| Ride / walk | R |
-| Roads | T |
-| Interact / rest / summon Echo | E |
-| Gear / map | I / M |
-| Pause / back | Esc |
+| Move | `WASD` or Arrow keys |
+| Light / Heavy (hold to charge) | `J` / `K` |
+| Roll | `Space` |
+| Guard / timed deflect | Hold `L` |
+| Cast / hold to cycle spell or quick tool | `Q` (or `C`) |
+| Heal & Wondrous Vial | `F` |
+| Battle Vow / class skill | `B` |
+| Ride / walk | `R` |
+| Roads | `T` |
+| Interact / rest / summon Echo | `E` |
+| Gear / Map | `I` / `M` |
+| Pause / back | `Esc` |
 
-The original save is kept under its own storage key. On the first Continue, the new campaign imports your stats, carried runes and dropped runes. It starts at the entrance of the Ashlands or the Drowned Abbey if the original Regent was defeated. Previous positions and common enemy states reset to fit the new maps. This migration applies to the earliest version of the game.
+On touchscreens, open **Pause → Settings → Customize controls** to drag any control, adjust scale (`75–135%`) and opacity (`45–100%`), or cycle between **Default Arc**, **Compact Souls**, **Left-Handed Mirror**, and **Two-Thumb Minimal**.
 
-## Crownbound
+---
 
-Choose a name, cloak, helmet, class and starting gift. Returning heroes can choose a class once from **Pause → Hero**. This adds equipment and stats to your existing save. Choose an empty slot to try a different hero.
+## Before your flight (iPhone offline setup)
 
-Visit **Pause → Roads** or use the map or flame menu. Each realm has two three-depth story roads and six two-depth optional hunts. Follow numbered markers to defeat sentinels, clear rooms, find pages or light beacons in order. When all objectives are complete, head north. Return through Roads to leave early. Marked objectives persist. Fallen runes remain on the depth where you died.
+1. While online, open [Ashen Vow](https://al3x-p3trov.github.io/ashen-vow/) in Safari. Use **Share → Add to Home Screen** (enable **Open as Web App** if offered).
+2. Launch from the Home Screen icon while still online, rotate to landscape, and wait for **Offline ready**. If upgrading an older install, wait for **Update ready · Reopen**, then close and reopen the app so `ashen-vow-covenant-1` activates.
+3. Pause, return to Title, close the app, turn Airplane Mode on (Wi-Fi off), and reopen from the icon to confirm **Continue** works offline.
+4. Keep website data intact—saves and cache live locally on your device with no cloud sync. Home Screen installs and Safari tabs keep separate saves.
 
-Each of the first three hunts unlocks a paired stronghold. Earn charms from hunts and equip one through Hero. The six overworld skull challenges remain separate. Each journey generates its own roads and rivals. Your exported file carries that world with you.
+---
 
-## The Lost Roads
+## Character slots & backups
 
-Golden seeds are placed by hand and can be collected once per journey. Choose Flasks at a resting flame to improve capacity and healing. Use More in the weapons tab to browse your collection. Enemy drops are randomized. Permanent items, notes, upgrades, discovered flames and completed encounters survive death.
+Keep up to **eight independent characters** on the same device. Each slot tracks its own class, world seed, inventory, checkpoints, and story progress. Existing saves from earlier versions migrate automatically and stay in **slot 1** (export format `v4` accepts `v1–v4` imports).
 
-Open the journal from Pause to reread notes and follow story clues. The last story gate needs more than two wardens. If you have no discovered flame in an earlier realm, use Road back while resting to return to its entrance. Optional challenges are marked with skulls. Leaving an optional arena resets that fight.
+- **Create / Switch:** Open **Saves** on the title screen or in Pause to create a hero in an empty slot or switch characters (the active hero saves first).
+- **Recover:** Each slot keeps one local recovery copy after **Clear slot** or **Import Save**—select the slot and choose **Restore previous**.
+- **Export / Import one hero:** **Saves → Slot → Export Save** / **Import Save** (or **Share / Save to Files** on supported phones). Transfers never merge automatically and show a preview before replacing.
+- **Back up all eight slots:** **Saves → All 8 slots → Export all** / **Import all** transfers the full roster and active slot selection in one dated JSON file. **Replace all 8** replaces the entire roster after confirmation.
 
-Six Crowns saves on this same device and origin upgrade automatically. The current local build shows **THE LONG VIGIL** on the title screen. If you expect an update on a hosted copy, let it finish online and reopen the game. Keep website data intact.
+---
 
-## Back up or transfer all eight slots
+## Hosting & Updating
 
-1. Open **Saves > All 8 slots > Export all**. Keep the dated JSON file outside the game. On supported phones, **Share all / Save to Files** opens the system share sheet. The file includes all eight slots and which slot is active; recovery copies stay on the original device.
-2. Save the file locally on the receiving device. On iPhone, open Ashen Vow from its Home Screen icon, then go to **Saves > All 8 slots > Import all** and pick the JSON file.
-3. Compare the device's roster (left) with the backup (right). **Replace all 8** replaces the whole roster, including clearing a local hero if that slot is empty in the backup. Export the receiving roster first if you want to keep it. The game keeps one local recovery copy of each replaced hero; the import does not merge saves.
+Publish this repository root on GitHub Pages (`main` branch, root folder). Keep `index.html`, `sw.js`, `manifest.json`, both PNG icons, `interface.css`, and all JavaScript files together.
 
-## Transfer one journey
+- **Local preview:** Run `python -m http.server 8000 --bind 127.0.0.1` from this folder and open `http://localhost:8000/`. (Opening `index.html` over `file://` skips service worker registration and should not be used to test iPhone offline installation.)
+- **Updating:** Keep `release` in `game.js` and `version` in `sw.js` in sync, and keep every `<script>` entry in `index.html` listed in `sw.js`'s `assets` array. Deploy the changed files together, then reopen online once so the new worker installs.
 
-1. Open **Saves** on the title screen or in Pause. Select the hero and choose **Export Save** to download a dated JSON file. On supported phones, **Share / Save to Files** opens the system share sheet.
-2. Move the file to the other device. For offline use, keep a downloaded copy in local storage.
-3. Open the game on that device. On iPhone, launch it from the Home Screen icon. Choose **Saves → destination slot → Import Save**, select the file and check the realm, level, runes and crowns before confirming.
-4. Choose **Continue** to resume. **Restore previous** can undo the most recent replacement in that slot.
+---
 
-Transfers are manual. Saves do not merge. Export again from the device you last played on before switching back. Keep a separate file as a backup because clearing site data also deletes the local recovery copy.
+## Story & Secrets Guide
 
-## Updating
-
-Keep the release label in `game.js` and the cache version in `sw.js` in sync. Keep the localStorage key stable for compatible saves. Deploy the changed files together, then open online to allow the new worker to install and reopen before flying.
+> **⚠️ MAJOR SPOILER WARNING:** The complete lore bible, plot twists, puzzle solutions, hidden crossings, named encounters, and all endings are documented in [LORE_SPOILERS.md](LORE_SPOILERS.md). **Do not open that file if you want to discover the story and secrets blind.**

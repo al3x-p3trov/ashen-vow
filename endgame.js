@@ -1,4 +1,5 @@
 // Difficulty is elected once, at the gift screen. Missing or unknown values are Normal.
+function siltEndingReady(){return finished()&&p.outerRealms?.[3]?.won===true}
 function difficultyName(id){return id==='story'?'Story':id==='hard'?'Hard':'Normal'}
 function difficultyHealth(){return p?.difficulty==='story'?.8:p?.difficulty==='hard'?1.2:1}
 function difficultyPower(){return p?.difficulty==='story'?.65:p?.difficulty==='hard'?1.25:1}

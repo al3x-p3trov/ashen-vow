@@ -25,14 +25,14 @@ function carveSecrets(){
   secrets=[];gateState='';eclipsePortal=null
   if(trip())return
   const R=seed(7717+zone*131)
-  const used=new Set([0,2,17,vault(),...fires.map(f=>f.i),...wards,...meetingRooms[zone]])
+  const used=new Set([0,2,17,vault(),...fires.map(f=>f.i),...wards,...meetingRooms[tz()]])
   const roads=roadLines.flat().filter((_,i)=>i%3===0)
   const landAt=(x,y)=>{const c=(x>>2)+N*(y>>2);return ground[c]&&!(riverMask&&riverMask[c])}
   const openLand=(x,y,r)=>{
     for(let j=-r;j<=r;j+=4)for(let i=-r;i<=r;i+=4)if(i*i+j*j<=r*r&&!landAt(x+i,y+j))return false
     return true
   }
-  for(const kind of secretKinds[zone]){
+  for(const kind of secretKinds[tz()]){
     let made=null
     if(kind==='giant'){
       const order=[...Array(20).keys()].filter(k=>!used.has(k))
@@ -142,7 +142,7 @@ function claimSecret(s){
   const r=current()
   if(r.secrets.includes(s.kind))return
   r.secrets.push(s.kind)
-  const runes=Math.round((700+zone*350)*(typeof ngRuneMult==='function'?ngRuneMult():1)),mat=(zone+secrets.indexOf(s))%6
+  const runes=Math.round((700+lvl()*350)*(typeof ngRuneMult==='function'?ngRuneMult():1)),mat=(zone+secrets.indexOf(s))%6
   p.runes+=runes;p.ore+=3;p.stock[mat]=(p.stock[mat]||0)+2
   chime(523);tone(784,.5,'sine',1046);burst(s,'#ffe2a0');save()
   dialog(secretBook[s.kind].name,'<p>+'+runes+' runes · +3 ore · +2 '+material[mat]+'</p>',[['Continue',play]])
@@ -150,7 +150,7 @@ function claimSecret(s){
 
 // The Crimson Eclipse: a secret foe for heroes who walked the night in four realms.
 function openEclipse(){
-  const at=eclipsePortal,max=Math.round((3200+zone*1700)*ngHealthMult())
+  const at=eclipsePortal,max=Math.round((3200+lvl()*1700)*ngHealthMult())
   enemies.push({i:7,kind:'duelist',ward:false,eclipse:true,x:at.x,y:at.y-30,hx:at.x,hy:at.y-30,max,hp:max,
     boss:false,big:true,dir:Math.PI/2,state:'chase',timer:.6,flash:0,swing:0,step:0,frozen:0})
   chime(196);tone(98,1.2,'sawtooth',65);burst(at,'#ff3a3a')

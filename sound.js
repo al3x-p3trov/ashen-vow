@@ -53,14 +53,14 @@ function score(){
     [0,7,3,0,10,7,3,7],[0,1,7,12,15,10,8,7]
   ]
   if(songZone!==zone){songZone=zone;songNote=0}
-  const i=songNote++%16,root=roots[zone]*(i>7?.75:1),length=fight?.44:.82
+  const i=songNote++%16,root=roots[tz()]*(i>7?.75:1),length=fight?.44:.82
   nextNote=time+length
   try{
     if(i%4===0){
       note(root,3.8,'sine',root*.994,.045,.36)
       note(root*1.5,3.2,'triangle',root*1.496,.019,.24)
     }
-    const f=root*2*2**(steps[zone][i%8]/12)
+    const f=root*2*2**(steps[tz()][i%8]/12)
     if(i!==7&&i!==15)note(f,1.9,'sine',f*.998,.022,.05)
     if(fight){note(88,.32,'triangle',34,.076,.008);if(i%2)brush(630,.19,.076)}
   }catch{}

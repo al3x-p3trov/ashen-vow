@@ -27,8 +27,13 @@ const chapters=[
 ['A letter never sent','Father, if the sun returns, you must let it burn the house. I was never in there. I was outside all along.']]
 const echoes=['Ashlands · southwest corner','Drowned Abbey · eastern edge, second row from the south','Thornwild · northwest corner']
 function prepareHero(){
-p.seeds??=0;p.capacity??=4;p.potency??=0;p.notes??=[];p.echoes??=[]
+p.seeds??=0;p.capacity??=4;p.potency??=0;p.notes??=[];if(p.notes.length!==new Set(p.notes).size)p.notes=[...new Set(p.notes)];p.echoes??=[]
 while(p.up.length<weapons.length)p.up.push(0)
+p.dx??=0;p.in??=0;p.fa??=0;p.ar??=0
+// Starting stats, used for level cost, rebirth and refunds. Older heroes began from
+// the original four-stat callings.
+if(!Array.isArray(p.base)||p.base.length!==8)p.base=legacyBase()
+if(typeof prepareSmithing==='function')prepareSmithing()
 }
 function echoesMissing(){return zone===5&&!current().won&&p.echoes.length<3}
 function quest(){
@@ -37,8 +42,8 @@ if(p.echoes.length===3)return 'Three instruments sing together.'
 return 'Follow the sound · '+echoes.find((_,i)=>!p.echoes.includes(i))
 }
 function journal(){
-  let lead=trip()?isStory()?chapter()[5]:isErrand()?errandStory(trip().i-10)[2]:isles()?trip().i===8?letters[zone][trip().d]:'Something is waiting in the north.':'Follow the marks on your map.':current().won?'Open Map → World to choose your next destination.':!storyReady()?'Open Roads to choose a story. Two roads and two wardens bar the northern ring.':echoesMissing()?quest():'Seek the red diamonds on the map, then the northern ring.'
-  let opts=[['Notes · '+p.notes.length,()=>readLog(0)],['The account',()=>dialog('The archivist\'s account',chronicleSummary(),[['Back',journal]])],['Recordings · '+p.readings.length,()=>readLog(1)],['Travellers',()=>companions(journal)],['Field papers',()=>buildJournal()],['Carved verses',ritualJournal],['Bestiary',()=>bestiary()],['Back',pause]]
+  let lead=trip()?isStory()?chapter()[5]:isErrand()?errandStory(trip().i-10)[2]:isles()?trip().i===8?letters[tz()][trip().d]:'Something is waiting in the north.':'Follow the marks on your map.':current().won?'Open Map → World to choose your next destination.':!storyReady()?'Open Roads to choose a story. Two roads and two wardens bar the northern ring.':echoesMissing()?quest():'Seek the red diamonds on the map, then the northern ring.'
+  let opts=[['Notes · '+p.notes.length,()=>journalNotes()],['The account',()=>dialog('The archivist\'s account',chronicleSummary(),[['Back',journal]])],['Recordings · '+p.readings.length,()=>readLog(1)],['Travellers',()=>companions(journal)],['Field papers',()=>buildJournal()],['Carved verses',ritualJournal],['Bestiary',()=>bestiary()],['Relics',collection],['Achievements',()=>achievements()],['Back',pause]]
   dialog('Field journal','<p class="kit">'+(trip()?trailTitle():realms[zone][0])+' · '+objective()+'</p>'+
     '<p>'+lead+'</p><p>'+quest()+'</p><p>'+p.regions.filter(r=>r.exile).length+'/6 black seals · '+p.feats.length+' achievements</p>',opts)
 }
@@ -48,7 +53,7 @@ function readLog(tab,index){
   let page=tab?n&&recordedPage(list[index]):chapters[list[index]]
   let title=page?page[0]:tab?'Field recordings':'Field notes'
   let body=page?page[1]:tab?'Every chapter has a recording on its first floor. Look for cream paper on your map.':'Look for parchment in the open realms.'
-  dialog(title,'<p>'+body+'</p>'+(page&&!tab?(typeof notePage==='function'?notePage(list[index]):noteWhisper(list[index])):'')+'<p>'+(page?(tab?page[2]:realms[Math.floor(list[index]/4)][0])+' · '+(index+1)+'/'+n:'')+'</p>',[
+  dialog(title,'<p>'+body+'</p>'+(page&&!tab?(typeof notePage==='function'?notePage(list[index]):noteWhisper(list[index])):'')+'<p>'+(page?(tab?page[2]:realms[worldNotes.findIndex(rows=>rows.some(n=>n.id===list[index]))][0])+' · '+(index+1)+'/'+n:'')+'</p>',[
     ['Previous',()=>readLog(tab,(index+n-1)%n),n<2],['Next',()=>readLog(tab,(index+1)%n),n<2],['Back',journal]])
 }
 function flasks(){
@@ -68,9 +73,13 @@ let key=kind+id
 if(!r.taken.includes(key))finds.push({x:nodes[i].x+x,y:nodes[i].y+y,kind,id,key})
 }
 ;[16,18,6,8,11,3,22].forEach((i,j)=>add(i,0,j%2?54:-54,'seed',j))
-;[17,13,1,21].forEach((i,j)=>add(i,-54,0,'note',zone*4+j))
-add(10,-64,0,'arm',5+zone)
-add(23,0,45,'arm',5+(zone+2)%6)
+function addAt(x,y,kind,id){
+  const key=kind+id
+  if(!r.taken.includes(key))finds.push({...nearFree(x,y,8),kind,id,key})
+}
+placeNotes(add,addAt)
+add(10,-64,0,'arm',5+tz())
+add(23,0,45,'arm',5+(tz()+2)%6)
 if(zone<3&&p.regions[2].won&&!p.echoes.includes(zone))add([15,14,0][zone],0,58,'echo',zone)
 if(!r.open)add(0,0,-103,'door',0)
 if(zone===5&&!p.star&&p.regions.every(a=>a.exile))add(22,0,0,'altar',0)
@@ -84,19 +93,23 @@ current().taken.push(a.key);finds.splice(finds.indexOf(a),1)
 if(a.kind==='seed'){p.seeds++;say('Golden seed · '+p.seeds+' held',2)}
 if(a.kind==='arm')pickup(20+a.id)
 if(a.kind==='note'){
-p.notes.push(a.id);let [name,body]=chapters[a.id]
+if(!p.notes.includes(a.id))p.notes.push(a.id);let [name,body]=chapters[a.id]
 if(p.riding)say(name+' · Added to Journal',2);else dialog(name,'<p>'+body+'</p>'+(typeof notePage==='function'?notePage(a.id):noteWhisper(a.id))+'<p>Added to your journal</p>',[['Continue',play]])
 }
 if(a.kind==='echo'){
 p.echoes.push(zone)
-if(p.riding)say('Instrument found · '+p.echoes.length+'/3',3);else dialog(['The ash flute','The drowned bell','The thorn harp'][zone],'<p>A familiar melody rises from the stone. '+p.echoes.length+'/3</p><p>'+quest()+'</p>',[['Continue',play]])
+if(p.riding)say('Instrument found · '+p.echoes.length+'/3',3);else dialog(['The ash flute','The drowned bell','The thorn harp'][tz()],'<p>A familiar melody rises from the stone. '+p.echoes.length+'/3</p><p>'+quest()+'</p>',[['Continue',play]])
 }
 if(a.kind==='altar'){p.star=true;pickup(31);dialog('The seventh seat','<p>Six shadows kneel. The blade they guarded is yours.</p>',[['Continue',play]])}
 tone(740,.5,'sine',1120);burst(a,'#ffde72');save()
 }
 function byDoor(){return !trip()&&!current().open&&D(p,{x:220,y:467})<=49}
 function unseal(){
-current().open=true;build();roadEnemies();refreshPrompt();tone(92,1);say('A draught from the north',3);save()
+current().open=true;build();roadEnemies();refreshPrompt();tone(92,1)
+let extra=''
+if(zone===3)extra=grantStoryCharm(26)
+if(zone===5)extra=grantStoryCharm(29)
+say('A draught from the north'+extra,3);save()
 }
 function drawRoad(){
 for(let a of finds){
@@ -149,22 +162,22 @@ function drawBossFog(){
 }
 function stages(a){
 if(a.field)return zone<3?2:3
-return a.rival&&trip().i===9?4:a.rival?(trip().i>=2||zone>=3&&trip().d>=5?3:2):a.side?3:[2,2,3,3,3,4][zone]}
+return a.rival&&trip().i===9?4:a.rival?(trip().i>=2||zone>=3&&trip().d>=5?3:2):a.side?3:[2,2,3,3,3,4][tz()]}
 function phaseShift(a){
 let n=stages(a),next=a.max*(n-a.phase)/n
 if(a.phase>=n||a.hp>next)return false
 a.hp=Math.ceil(next);a.phase++;a.step=0;a.state='recover';a.timer=1.1;a.shroud=1;a.swing=0;a.frozen=0;a.openRiposte=0;a.poise=0
 shots=[];zones=[];burst(a,accent);tone(90,1,'triangle',300)
-say('Phase '+a.phase+' · '+(fieldName(a)||a.rival?.name||(a.side?outcasts[zone]:realms[zone][1])),1.2)
+say('Phase '+a.phase+' · '+(fieldName(a)||a.rival?.name||(a.side?outcasts[tz()]:realms[zone][1])),1.2)
 return true
 }
 function rotation(a){
 if(a.field)return fieldRotation(a)
 
 let base=a.rival?a.rival.moves.join(' '):realms[zone][5]
-if(a.side)base=['rush fan ember sweep','rain chime orbit lance','blink briar rush sweep','orbit cross fan rain','lance quake nova rush','blink rain crown orbit'][zone]
+if(a.side)base=['rush fan ember sweep','rain chime orbit lance','blink briar rush sweep','orbit cross fan rain','lance quake nova rush','blink rain crown orbit'][tz()]
 if(a.phase===4)base='spiral crown quake '+base
-if(a.phase>1)base=['ember orbit rush','ebb rain blink','briar fan lance','cross blink nova','quake orbit sweep','spiral rain fan'][zone]+' '+base
+if(a.phase>1)base=['ember orbit rush','ebb rain blink','briar fan lance','cross blink nova','quake orbit sweep','spiral rain fan'][tz()]+' '+base
 if(a.phase>2)base='blink rush orbit '+base+' rain nova'
 return base.split(' ')
 }
@@ -213,7 +226,7 @@ if(typeof tagAttack==='function')tagAttack(zones.at(-1),a)
 function roadEnemies(){
 let r=current()
 function extra(i,kind,x,y){
-let boss=kind==='boss',max=Math.round((boss?5400+zone*3190:210+zone*112)*ngHealthMult())
+let boss=kind==='boss',max=Math.round((boss?5400+lvl()*3190:210+lvl()*112)*ngHealthMult())
 enemies.push(tuneFoe({i,kind,ward:false,x,y,hx:x,hy:y,max,hp:max,boss,big:!boss,side:boss,phase:1,dir:1.6,state:'patrol',timer:0,flash:0,swing:0,step:0,frozen:0}))
 }
 if(!r.exile&&!enemies.some(a=>a.side))extra(24,'boss',1580,210)
@@ -224,9 +237,9 @@ for(let a of enemies)if(a.boss)a.phase??=1
 roadObjects()
 }
 function exileVictory(){
-current().exile=true;p.runes+=2400+zone*300;p.ore+=9;shots=[];zones=[];p.pending=null
+current().exile=true;p.runes+=Math.round(2400+lvl()*300);p.ore+=9;shots=[];zones=[];p.pending=null
 roadObjects();save()
-dialog(outcasts[zone]+' fell','<p>Black seal · '+p.regions.filter(r=>r.exile).length+'/6</p><p>+'+(2400+zone*300)+' runes · +9 ore</p>',[['Continue',play]])
+dialog(outcasts[tz()]+' fell','<p>Black seal · '+p.regions.filter(r=>r.exile).length+'/6</p><p>+'+Math.round(2400+lvl()*300)+' runes · +9 ore</p>',[['Continue',play]])
 }
 function themeRoads(){
 let R=seed(92+zone),C=accent
@@ -240,6 +253,10 @@ case 2:poly('#83b65966',x,y,x+2,y-6,x+5,y-7,x+4,y-2);break
 case 3:poly('#ca96ff3b',x,y,x+4,y-7,x+8,y,x+4,y+4);break
 case 4:rect(x,y,3,3,'#211b18');rect(x,y,2,1,'#fbc878');break
 case 5:disk(x,y,1,'#ffbde990');break
+case 6:rect(x,y,3,2,'#9fc8c855');rect(x+2,y,1,1,'#ff8f5a88');break
+case 7:poly('#63a38466',x,y,x+2,y-5,x+4,y);break
+case 8:rect(x,y,2,2,'#ffe9a066');break
+case 9:disk(x,y,1.5,'#f4f0ff99');break
 }
 }
 for(let i=0;i<ringSite();i++){
@@ -254,6 +271,10 @@ if(zone===2)poly('#8acf6366',0,-32,8,-17,7,-13,0,-22,-6,-10)
 if(zone===3)poly('#cf98fa66',0,-35,7,-22,0,-9,-7,-22)
 if(zone===4){rect(-4,-35,8,11,'#bc935a88');ctx.strokeRect(-6,-23,12,8)}
 if(zone===5)poly('#e0496a66',0,-33,3,-11,-3,-11)
+if(zone===6)poly('#ff8f5a44',0,-31,6,-15,-6,-15)
+if(zone===7)poly('#7fd6a055',0,-33,6,-19,0,-10,-6,-19)
+if(zone===8){ctx.beginPath();ctx.arc(0,-22,9,0,7);ctx.stroke()}
+if(zone===9)poly('#f4f0ff66',0,-34,3,-14,0,-8,-3,-14)
 }
 ctx.restore()
 }

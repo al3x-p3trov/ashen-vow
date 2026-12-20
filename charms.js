@@ -85,12 +85,12 @@ function earnJewel(id){
   return ' · Charm + '+trophyNames[id]
 }
 function charmDrop(a){
-  if(a.boss||a.dummy||sanctuaryReturn||p.trophies.includes(14+2*zone))return ''
-  return Math.random()<(a.affix||a.ward?.12:.018)?earnJewel(14+2*zone):''
+  if(a.boss||a.dummy||sanctuaryReturn||p.trophies.includes(14+2*tz()))return ''
+  return Math.random()<(a.affix||a.ward?.12:.018)?earnJewel(14+2*tz()):''
 }
-function charmBoss(z){return earnJewel(15+2*z)}
+function charmBoss(z){return earnJewel(15+2*tz(z))}
 function charmTrader(back){
-  const id=14+zone*2,price=750+zone*350
+  const id=14+tz()*2,price=750+lvl()*350
   dialog(trophyNames[id],'<p>'+charmsList[id]+'</p><p>'+p.runes+' runes</p>',[
     [p.trophies.includes(id)?'Owned':'Buy · '+price+' ◆',()=>{
       if(p.runes<price||p.trophies.includes(id))return
@@ -99,11 +99,57 @@ function charmTrader(back){
 }
 function charmCraft(back){
   prepareGoods()
-  const id=14+zone*2,g=[0,5,4,2,7,6][zone]
-  const enough=()=>p.goods[g]>=5&&p.stock[zone]>=8
-  dialog(trophyNames[id],'<p>'+charmsList[id]+'</p><p>'+goodNames[g]+' '+p.goods[g]+'/5 · '+material[zone]+' '+p.stock[zone]+'/8</p>',[
+  const id=14+tz()*2,g=[0,5,4,2,7,6][tz()]
+  const enough=()=>p.goods[g]>=5&&p.stock[tz()]>=8
+  dialog(trophyNames[id],'<p>'+charmsList[id]+'</p><p>'+goodNames[g]+' '+p.goods[g]+'/5 · '+material[tz()]+' '+p.stock[tz()]+'/8</p>',[
     [p.trophies.includes(id)?'Owned':'Craft',()=>{
       if(!enough()||p.trophies.includes(id))return
-      p.goods[g]-=5;p.stock[zone]-=8;earnJewel(id);save();charmCraft(back)
+      p.goods[g]-=5;p.stock[tz()]-=8;earnJewel(id);save();charmCraft(back)
     },!enough()||p.trophies.includes(id)],['Back',back]])
+}
+
+// ── Story charms (ids 26-37). Fixed effects: no tempering or pairs. ──
+trophyNames.push('Isolde’s cracked music box','Mireille’s antler brooch','Orsk’s shackled thumb','The seventh signet',
+  'Silt-choir conch','Vesper’s glass tear','Smuggler’s brass keyring','Outrider’s silver stirrup',
+  'Tutor’s empty locket','Surveyor’s cracked lens','Ember-wick band','Cradle starlight')
+charmsList.push('+20% damage for 6s after a perfect guard','+2.5 focus per second at night','+18% stance damage on charged heavies',
+  '+22% skill damage below half health','Flask sips clear ailments and grant +4 Arcane for 12s','+12% sorcery, 10% faster casts, −5% max health',
+  '+18% item discovery and +10% runes','+14% horse speed and a steadier seat','Guard counters +25% damage and restore 10 stamina',
+  '+45% map reveal radius','Criticals restore 8% health · light hits add stance','+12% all damage and stronger flasks')
+const storyCharm=id=>id>=26
+// Where each story charm is found; the places open with the continent and caves (Phases 2 and 7).
+const storyCharmSources=['A mirrored vault','A root-shrine on a far isle','A crucible on a salt isle','A hidden nursery','A tide cave','An invader',
+  'A hidden alcove on a secret road','A night rider','A buried catacomb','A lantern spire','A cliff-top chest','The deepest place of all']
+function grantStoryCharm(id){return storyCharm(id)?earnJewel(id):''}
+{
+  const baseInspect=inspectJewel
+  inspectJewel=function(id,back){
+    if(!storyCharm(id))return baseInspect(id,back)
+    if(!p.trophies.includes(id))return
+    const on=hasCharm(id),full=!on&&p.charms.length>=charmSlots()
+    dialog(trophyNames[id],'<p>'+charmsList[id]+'</p><p class="shopLore">'+(itemLore.charm[id]||'')+'</p>',[
+      [full?'Remove another first':on?'Remove':'Equip',()=>{
+        if(hasCharm(id))p.charms=p.charms.filter(i=>i!==id)
+        else if(p.charms.length<charmSlots())p.charms.push(id)
+        else return
+        if(p.charms.length)p.charm=p.charms[0];else delete p.charm
+        p.hp=Math.min(p.hp,hp());p.sp=Math.min(p.sp,sp());p.mp=Math.min(p.mp,mp())
+        save();back()
+      },full],['Back',back]])
+  }
+}
+// Charm and armour multipliers used by combat, magic and travel.
+function storyDamage(){
+  let m=1
+  if(hasCharm(26)&&(p.musicBox||0)>0)m*=1.2
+  if(hasCharm(29)&&p.action==='art'&&p.hp<hp()/2)m*=1.22
+  if(hasCharm(37))m*=1.12
+  if(p.armor===15)m*=1.06
+  return m
+}
+function storySpell(id=p.spell){
+  let m=storyDamage()
+  if(hasCharm(31)&&spellSchool(id)==='in')m*=1.12
+  if(p.armor===13)m*=1.12
+  return m
 }

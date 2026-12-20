@@ -1,3 +1,9 @@
+// The Cinder Covenant & The Unborn Dawn (full mythos bible lives in tome.js):
+// · The First Kiln (the Pale Sun): old order where every wick burned down to feed a new dawn.
+// · Vesper, the Hollow Star: parasite of stasis and grief; bound six stolen daylight crowns.
+// · The Silt-Choir: Queen Mireille's root-sea order that hid Isolde below the eclipse.
+// · The First Witness: Aurelian's discarded mortal half, signing the margins as the archivist.
+//
 // One story across every note. Each page found in the realms is part of the same account,
 // gathered by the king's archivist, and it ends where the main road ends. Pages also carry
 // the only hints to the hidden places in the land.

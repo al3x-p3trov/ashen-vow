@@ -49,16 +49,26 @@ function dialog(title,html,options){
   show('menu')
   let el=$('card')
   el.removeAttribute('style')
-  el.innerHTML='<h2></h2>'+html
+  // Three zones: title, body (content and action buttons), and a pinned footer with
+  // page controls on the left and the way out (Back, Leave...) on the right.
+  el.innerHTML='<h2></h2><div class="cardBody">'+html+'</div>'
   el.firstChild.textContent=title
+  const body=el.lastChild,pages=document.createElement('div'),exits=document.createElement('div')
+  pages.className='cardPages';exits.className='cardExits'
   for(let [name,fn,disabled] of options){
     let b=document.createElement('button');b.textContent=name;b.disabled=!!disabled
     if(['Choose class','Choose keepsake','Begin journey','Resume','Craft','Continue','Descend','Leave','Take oath'].includes(name))b.classList.add('primary')
-    b.onclick=()=>{tone(380);fn()};el.append(b)
+    b.onclick=()=>{tone(380);fn()}
+    ;(cardExit(name)?exits:cardPager(name)?pages:body).append(b)
+  }
+  if(pages.childNodes.length||exits.childNodes.length){
+    const foot=document.createElement('div');foot.className='cardFooter';foot.append(pages,exits);el.append(foot)
   }
   offlineBadge()
   queueMicrotask(fitCard)
 }
+const cardExit=name=>/^(Back|Leave|Resume|Cancel|Close)\b/.test(name)
+const cardPager=name=>/^(‹|›|Page\b|Earlier|Later|More|Previous|Next\b)/.test(name)
 function fitCard(){
   if(mode!=='menu')return
   const el=$('card'),modal=$('modal')
@@ -72,14 +82,21 @@ if(typeof ResizeObserver==='function')new ResizeObserver(fitCard).observe($('car
 const play=()=>show('play'),home=()=>{save();show('home')}
 const shields=['Oak buckler','Iron kite','Moon ward'],spells=['Starbolt','Frost nova','Ember fan']
 const relics=[['Blood amber','Heal 5 HP on each kill'],['Tide pearl','Recover focus 35% faster'],['Briar heart','Rolls cost 6 less stamina'],['Prism eye','Spells deal 18% more damage'],['Iron lung','Recover stamina 40% faster'],['Eclipse shard','Weapon attacks deal 14% more damage']]
-const vault=()=>[14,10,19,0,4,15][zone],relic=i=>p.regions[i].relic
-const current=()=>trip()?p.trails[trailKey(trip().i,trip().d)]:p.regions[zone],sealed=()=>trip()?trialLocked():!current().won&&(current().seals.length<2||echoesMissing()||!storyReady())
+const vault=()=>[14,10,19,0,4,15][tz()],relic=i=>i>=crownRealms||!!p.regions[i]?.relic
+// Zones 0-5 are the six crown realms in p.regions. Zones 6-9 live in the optional
+// p.outerRealms list (same record shape), made only when first needed.
+const makeOuterRealms=()=>[0,1,2,3].map(region)
+const realmRecord=(z=zone)=>z<6?p.regions[z]:(p.outerRealms??=makeOuterRealms())[z-6]
+// A crown ruler cannot be fought before the previous realm's ruler falls, even when a hidden
+// path let the hero roam ahead.
+const priorCrownMissing=()=>!trip()&&zone>0&&zone<crownRealms&&!p.regions[zone-1].won
+const current=()=>trip()?p.trails[trailKey(trip().i,trip().d)]:realmRecord(zone),sealed=()=>trip()?trialLocked():!current().won&&(current().seals.length<2||echoesMissing()||!storyReady()||priorCrownMissing())
 let shots=[],zones=[],loot=[],held=false
 show('home')
 function region(){return {seals:[],won:false,items:null,lit:[]}}
 function guide(back,page=0){
   const pages=[
-    ['Ride the world','Ride (R) to gallop. Keep moving to gather speed. Drink flasks in the saddle, ride past unlit flames and map steles to claim them, and enter wind springs to leap. Light strikes from horseback; Heavy leaps off. Big hits and boss arenas dismount you.','Map → World draws a gold trail across borders. No ruler blocks the public roads. Walk north into an open doorway to enter. On a cleared floor, follow the north stairs to continue or the south stairs to leave.'],
+    ['Ride the world','Ride (R) to gallop. Keep moving to gather speed. Drink flasks in the saddle, ride past unlit flames and map steles to claim them, and enter wind springs to leap. Light strikes from horseback; Heavy leaps off. Big hits and boss arenas dismount you.','Map → World draws a gold trail across borders. Defeating rulers opens new roads. Walk north into an open doorway to enter. On a cleared floor, follow the north stairs to continue or the south stairs to leave.'],
     ['The six realms','Open Roads from Pause, Map or a flame. Clear both story roads and defeat the two red wardens in each realm. Challenge the ruler in the northern ring. Your map fills in as you explore; read a map stele to ink half a realm, and tap the map to drop up to six beacons. Realms grow fiercer toward their northern ring. Creatures leave parts and champions leave marks for the Hunter\'s bench (Craft at a flame). Helping a traveller to the end of an errand earns a keepsake.','Ride with R. Tap the flame prompt or press E to set your checkpoint. Travel to a discovered flame on the map. Find the gold pillar after death to recover your runes.'],
     ['Combat','Move with the stick or WASD. Light (J) and Heavy (K) aim at nearby foes; hold Heavy to charge, or tap Light on stance-broken foes to riposte.','Time Guard (L) to deflect, or tap Heavy after blocking for a Guard Counter. Hold Cast (Q) to cycle attuned spells & tools. Skill (B) uses your class skill, vow or weapon art.'],
     ['Growing stronger','At a flame level up, mix your Wondrous Vial under Flasks, or visit Sanctuary to test builds, pass time to Night, and attune Crown Remembrances.','Forge weapons with Affinities (up to +10 in Journey 2). Open Hero to equip up to five Charms, Battle Vows, Vestments, Spirit Echoes and Rebirth.'],
@@ -93,14 +110,30 @@ function guide(back,page=0){
   dialog(name,'<p>'+a+'</p><p>'+b+'</p>',[['Back',back],['Next · '+(page+1)+'/'+pages.length,()=>guide(back,(page+1)%pages.length)]])
 }
 $('guide').onclick=()=>guide(()=>show('home'))
+// A row of tabs at the top of a card's body. The open tab is highlighted.
+function tabStrip(names,active,go){
+  const body=$('card').querySelector('.cardBody'),row=document.createElement('div')
+  row.className='cardTabs'
+  names.forEach((n,i)=>{const t=document.createElement('button');t.textContent=n;if(i===active)t.classList.add('selected');t.onclick=()=>{tone(380);go(i)};row.append(t)})
+  body.prepend(row)
+}
 function pause(){
   if(inCourt())return courtPause()
   save()
   const inHold=typeof sanctuaryReturn!=='undefined'&&!!sanctuaryReturn
   dialog((inHold?'Sanctuary courtyard':realms[zone][0]+' · '+(zone+1)+'/6')+(p.ng?' · NG+'+p.ng:''),'<p>'+(inHold?'Sparring courtyard · Test weapons, vows and spells freely.':objective())+'</p><p class="pauseDetail">'+(canSave?'Slot '+activeSlot+' saved · '+duration(p.seconds):'Storage unavailable · progress may be lost')+'　<span class="offlineBadge"></span></p><div id="pauseGrid"></div>',
-    [['Resume',play],...(inHold?[['Leave Sanctuary',leaveSanctuaryArena]]:[['Roads',()=>routeBoard()]]),['Map',map],['Journal',journal],['Hero',heroSheet],['Gear',()=>bag(false)],['Relics',collection],['Achievements',()=>achievements()],['Saves',()=>saveMenu(pause)],['Guide',()=>guide(pause)],[soundMode(),()=>{cycleSound();pause()}],['Title',()=>{if(inHold)leaveSanctuaryArena();home()}]])
-  $('pauseGrid').append(...$('card').querySelectorAll('button'))
+    [['Map',map],['Gear',()=>bag(false)],['Hero',heroSheet],['Journal',journal],inHold?['Leave Sanctuary',leaveSanctuaryArena]:['Roads',()=>routeBoard()],['Settings',()=>settingsMenu()],['Saves',()=>saveMenu(pause)],['Title',()=>{if(inHold)leaveSanctuaryArena();home()}],['Resume',play]])
+  $('pauseGrid').append(...$('card').querySelectorAll('.cardBody > button'))
 }
+function settingsMenu(){
+  const label=typeof difficultyName==='function'?difficultyName(p.difficulty):'Normal'
+  dialog('Settings','<p>Difficulty · '+label+'　<span class="offlineBadge"></span></p><p class="pauseDetail">Version '+release+'</p>',[
+    [soundMode(),()=>{cycleSound();settingsMenu()}],
+    ...(typeof controlsEditor==='function'?[['Customize controls',()=>controlsEditor(settingsMenu)]]:[]),
+    ['Hints · '+(hintsOn()?'On':'Off'),()=>{localStorage.setItem('ashen-vow-hints',hintsOn()?'off':'on');settingsMenu()}],
+    ['Guide',()=>guide(settingsMenu)],['Back',pause]])
+}
+const hintsOn=()=>localStorage.getItem('ashen-vow-hints')!=='off'
 $('pause').onclick=pause
 function objective(){if(trip())return trialObjective();if(!current().won&&!storyReady())return "Story roads · "+(+cleared(0)+ +cleared(1))+"/2 · "+current().seals.length+"/2 wardens";if(echoesMissing()&&current().seals.length===2)return 'Find the instruments · Journal';return current().won?finished()?'The six crowns are yours':'Crowns · '+crowns()+'/6 · Map → World':sealed()?'Wardens defeated · '+current().seals.length+'/2':'Defeat '+realms[zone][1]+' in the north'}
 function collection(){
@@ -153,11 +186,12 @@ function map(){
       }
     })
     if(!current().won)mark(nodes[ringSite()],'#ff7373',hasBoss()?'♛':'▼',28)
-    if(expedition()&&recordFloor()&&!p.readings.includes(currentReading()))mark(recordSite(),'#f7ddb7','▤',19)
+    if(expedition())for(const s of unreadRecords())mark(s,'#f7ddb7','▤',19)
   }else{
     markTravellers(mark)
     if(!current().exile)mark(nodes[24],'#db75ff','☠',26)
     fieldMark(mark)
+    if(typeof farmMarks==='function')farmMarks(mark)
     if(!current().won)mark(nodes[20],'#ff7373','♛',32)
     wards.forEach(i=>{if(!current().seals.includes(i))mark(nodes[i],'#ff7373','◆')})
     if(!relic(zone))mark(nodes[vault()],'#ffd760','☆',32)
@@ -188,23 +222,21 @@ function bag(forge=false,tab=0,page){
 prepareHero();prepareSpirits()
 page??=tab===0?Math.floor(p.weapon/4):tab===2?Math.floor(p.spell/4):0
 let type=['weapon','shield','spell'][tab],list=[weapons.map(w=>w[0]),shields,spells][tab]
-let opts=['Weapons','Shields','Magic'].map((n,i)=>[n,()=>bag(forge,i),i===tab])
+let opts=[]
 if(tab!==1){
   const totalPages=Math.ceil(list.length/4)
   opts.push(['More · '+(page+1)+'/'+totalPages,()=>bag(forge,tab,(page+1)%totalPages)])
 }
 if(tab===2)opts.push(['Quick slot',()=>quickMenu(()=>bag(forge,2,page))],['Cycle attuned ›',()=>{cycleAttuned();bag(forge,2,Math.floor(p.spell/4))}])
-opts.push(['Armor',()=>armorMenu(()=>bag(forge,0))])
 opts.push(['Back',forge?level:play])
-let chosen=p[type],rank=p.up[p.weapon],price=(rank+1)*70,ore=rank+1
+let chosen=p[type]
 // Only describe the open tab: a weapon number is not a valid spell or shield number.
 let info=tab===0?gear()[6]+' · '+damage()+' dmg · '+scalingLabel()+' · '+gear()[5]+' sp':tab===1?['Blocks 72% · 18 stamina','Blocks 90% · 26 stamina','Blocks 80% · 20 stamina and restores focus'][p.shield]:quickLabel()?quickLabel()+' · Hold Cast for magic':spellDesc(p.spell)+' · Hold Cast to cycle'
-const forgeCap=p.ng?10:8
 if(forge&&tab===0){
-  opts.push([rank>=forgeCap?'Fully forged':rank>=maxForge()?'Forge locked · Defeat a ruler':'Forge · '+price+' runes + '+ore+' ore',()=>{p.ore-=ore;p.runes-=price;p.up[p.weapon]++;save();bag(true,0,page)},rank>=maxForge()||p.ore<ore||p.runes<price])
+  opts.push([forgeButtonLabel(),()=>{if(forgeWeapon()){save();bag(true,0,page)}},!canForge()])
   opts.push(['Affinity · '+affinities[weaponAffinity()][0]+' ›',()=>{cycleAffinity();tone(460);bag(true,0,page)}])
 }
-dialog((forge?'Forge':'Equipment')+' · '+p.ore+' ore · '+p.runes+' ◆','<div id="items"></div><p>'+info+'</p>',opts)
+dialog((forge?'Forge':'Equipment')+' · '+p.runes+' ◆','<div id="items"></div><p>'+info+'</p>',opts)
 list.forEach((n,i)=>{
 if(tab!==1&&Math.floor(i/4)!==page)return
 let b=document.createElement('button'),own=p.owned[tab].includes(i)
@@ -216,30 +248,92 @@ b.disabled=!own;b.onclick=()=>{
 }
 $('items').append(b)
 })
+gearTabs(forge,tab===2?3:tab)
 }
+// Gear tabs: the Armor tab opens the vestments screen and keeps the same strip.
+function gearTabs(forge,tab){
+  tabStrip(['Weapons','Shields','Armor','Magic & Quick'],tab,i=>i===2?gearArmor(forge):bag(forge,i===3?2:i))
+}
+function gearArmor(forge){armorMenu(()=>bag(forge,0));gearTabs(forge,2)}
 function warp(i,j){
+if(duelActive()){say('Defeat the crimson phantom first');play();return}
 if(typeof activeBoss==='function'&&activeBoss()){say('Fog wall seals the arena',1.4);play();return}
-if(!p.regions[i]?.lit.includes(j)&&!trip()||trip()&&!current().lit.includes(j))return
+if(!realmRecord(i)?.lit.includes(j)&&!trip()||trip()&&!current().lit.includes(j))return
 if(zone!==i){zone=i;build()}
+markSeen(i)
 fire=j;current().lastFire=j;if(!trip()){p.homeZone=zone;p.homeFire=j}refill();play();tone(415,.6);say(realms[i][0]+' · '+fires[j].name)
 }
 function travel(i=zone,back=level){
-let r=p.regions[i]
+let r=realmRecord(i)
 let opts=fires.map((a,j)=>[r.lit.includes(j)?'♦ '+a.name:'♢ Undiscovered',()=>warp(i,j),!r.lit.includes(j)])
 dialog('Fast travel · '+realms[i][0],'<p>'+r.lit.length+'/3 flames discovered · Warping rests your hero and resets common foes.</p><div id="routes"></div>',[...opts,['Back',back]])
 realms.forEach(([n],j)=>{
 let b=document.createElement('button')
-b.textContent=(j===i?'✦ ':'')+n;b.disabled=!p.regions[j].lit.length||i===j
+if(j>=crownRealms&&!realmRecord(j).lit.length)return
+b.textContent=(j===i?'✦ ':'')+n;b.disabled=!realmRecord(j).lit.length||i===j
 b.onclick=()=>travel(j,back);$('routes').append(b)
 })
 }
 function enter(i){
-prepareCampaign();p.trip=null;zone=i;fire=0;p.homeZone=i;p.homeFire=0;build();refill();play();say(realms[i][0]+' · '+objective(),3)
+prepareCampaign();p.trip=null;zone=i;fire=0;p.homeZone=i;p.homeFire=0;markSeen(i);build();refill();play();say(realms[i][0]+' · '+objective(),3)
+}
+let levelTab=0,levelPending={}
+// Runes needed for the points waiting to be confirmed (each level costs a little more).
+function pendingCost(){
+  const n=Object.values(levelPending).reduce((a,b)=>a+b,0)
+  let total=0;for(let i=0;i<n;i++)total+=levelCost(heroLevel()+i)
+  return total
+}
+// Stats as they would be with the pending points applied.
+function withPending(fn){
+  const keep={};for(const k of statKeys){keep[k]=p[k];p[k]=stat(k)+(levelPending[k]||0)}
+  try{return fn()}finally{Object.assign(p,keep)}
+}
+function levelSnapshot(){return {hp:hp(),mp:mp(),sp:sp(),dmg:damage(),disc:Math.round(discovery()*100),cast:Math.round((1-castSpeed())*100)}}
+function levelPreview(){
+  const now=levelSnapshot(),then=withPending(levelSnapshot),left=p.runes-pendingCost()
+  const row=(n,a,b,u='')=>'<span>'+n+' '+a+u+(a!==b?' → <b>'+b+u+'</b>':'')+'</span>'
+  return '<p>◆ '+p.runes+' runes · Next level '+levelCost(heroLevel()+Object.values(levelPending).reduce((a,b)=>a+b,0))+'</p>'+
+    '<div class="levelPreview">'+row('HP',now.hp,then.hp)+row('FP',now.mp,then.mp)+row('SP',now.sp,then.sp)+row('Dmg',now.dmg,then.dmg)+
+    row('Discovery',now.disc,then.disc,'%')+row('Cast speed','+'+now.cast,'+'+then.cast,'%')+'<span>Runes left '+(left<0?'<b class="short">'+left+'</b>':left)+'</span></div>'+
+    '<div id="allocator"></div>'
+}
+function levelAllocator(){
+  const n=Object.values(levelPending).reduce((a,b)=>a+b,0)
+  return n?[['Confirm Level Up · '+n,()=>{
+    if(p.runes<pendingCost())return
+    p.runes-=pendingCost()
+    for(const k of statKeys)p[k]=stat(k)+(levelPending[k]||0)
+    levelPending={};p.sp=sp();p.hp=hp();p.mp=mp();chime(523);save();level()
+  },p.runes<pendingCost()]]:[]
+}
+function fillAllocator(){
+  const box=$('allocator');if(!box)return
+  for(const k of statKeys){
+    const row=document.createElement('div'),add=levelPending[k]||0
+    row.className='allocRow'
+    row.innerHTML='<span>'+statShort[k]+' <b>'+(stat(k)+add)+'</b>'+(add?' <i>+'+add+'</i>':'')+'</span>'
+    const minus=document.createElement('button'),plus=document.createElement('button')
+    minus.textContent='−';plus.textContent='+';minus.setAttribute('aria-label','Lower '+statNames[k]);plus.setAttribute('aria-label','Raise '+statNames[k])
+    minus.disabled=!add
+    // A point can be queued only if the runes cover it as well as the ones before it.
+    plus.disabled=stat(k)+add>=99||p.runes<pendingCost()+levelCost(heroLevel()+Object.values(levelPending).reduce((a,b)=>a+b,0))
+    minus.onclick=()=>{tone(330);levelPending[k]--;if(!levelPending[k])delete levelPending[k];level()}
+    plus.onclick=()=>{tone(430);levelPending[k]=add+1;level()}
+    row.append(minus,plus);box.append(row)
+  }
 }
 function level(){
-if(typeof prewarm==='function'&&!trip())setTimeout(()=>{if(mode==='menu'&&!trip())prewarm(realmEdges()[0].to)},350)
-let opts=[['Vigor','v'],['Endurance','e'],['Strength','s'],['Mind','m']].map(([n,k])=>[n+' +'+p[k],()=>{p.runes-=cost();p[k]++;p.sp=sp();p.hp=hp();p.mp=mp();save();level()},p.runes<cost()])
-dialog(fires[fire].name+(p.night?' · Night':''),'<p>◆ '+p.runes+' runes · Level up for '+cost()+'</p><p>HP '+hp()+'　Stamina '+sp()+'　Focus '+mp()+'　Damage '+damage()+'</p>',[...opts,['Flasks · '+p.seeds+' seeds',flasks],['Craft',()=>workshop()],['Forge',()=>bag(true)],['Sanctuary',()=>sanctuaryMenu(level)],['Roads',()=>routeBoard(level)],...(trip()?[]:[['Travel',()=>travel()]]),['Leave',play]])
+if(typeof prewarm==='function'&&!trip())setTimeout(()=>{if(mode==='menu'&&!trip()){const e=realmEdges()[0];if(e)prewarm(e.to)}},350)
+let opts=levelTab===0?levelAllocator():[]
+const tabs=[opts,
+  [['Forge',()=>bag(true)],['Flasks · '+p.seeds+' seeds',flasks],['Wondrous vial',()=>vialMenu(level)]],
+  [['Craft',()=>workshop()],['Hunter\'s bench',()=>hunterBench(level)],['Field kit',()=>fieldKit(level)]],
+  [...(trip()?[]:[['Travel',()=>travel()]]),[p.night?'Pass time · Dawn':'Pass time · Night vigil',()=>toggleNightVigil(level)],['Sanctuary',()=>sanctuaryMenu(level)],['Roads',()=>routeBoard(level)]]][levelTab]
+const head=levelTab===0?levelPreview():'<p>◆ '+p.runes+' runes · Level up for '+cost()+'</p><p>HP '+hp()+'　Stamina '+sp()+'　Focus '+mp()+'　Damage '+damage()+'</p>'
+dialog(fires[fire].name+(p.night?' · Night':''),head,[...tabs,['Leave',()=>{levelTab=0;levelPending={};play()}]])
+if(levelTab===0)fillAllocator()
+tabStrip(['Level Up','Forge & Flasks','Craft','Travel & Night'],levelTab,i=>{levelTab=i;level()})
 }
 function populate(){
 enemies=[];shots=[];zones=[];held=false;field=null
@@ -259,13 +353,13 @@ if(wards.includes(i)){
 if(!current().seals.includes(i))spawn(i,wards.indexOf(i)?'mage':'guard',x,y,true)
 }else spawn(i,types[(i+zone*3)%types.length],x,y)
 spawn(i,types[Math.floor(R()*types.length)],x+84,y)
-if(R()<.25+zone*.1)spawn(i,types[(i+zone+2)%7],x,y-90)
+if(R()<.25+lvl()*.1)spawn(i,types[(i+zone+2)%7],x,y-90)
 })
 if(!current().items){
-let goods=[[1,2,5,6,9],[3,7,10,5,6],[4,8,7,10,5],[2,4,8,9,10],[3,5,6,7,8],[4,9,10,6,7]][zone]
+let goods=[[1,2,5,6,9],[3,7,10,5,6],[4,8,7,10,5],[2,4,8,9,10],[3,5,6,7,8],[4,9,10,6,7]][tz()]
 current().items=goods.map((item,j)=>({...nodes[[17,15,19,0,4][j]],x:nodes[[17,15,19,0,4][j]].x+52,item}))
 }
-loot=current().items;roadEnemies();spawnWilds();if(typeof spaceOut==='function')spaceOut();scatter();buildStealthAndNight();settleWorld();if(!trip()&&!sanctuaryReturn){livePrepare();fieldPrepare()}clearFlames()
+loot=current().items;roadEnemies();spawnWilds();if(typeof spaceOut==='function')spaceOut();if(typeof spawnFarms==='function')spawnFarms();scatter();buildStealthAndNight();settleWorld();if(!trip()&&!sanctuaryReturn){livePrepare();fieldPrepare()}clearFlames()
 }
 function nearGrace(pt=p,r=82){
   if(!fires||typeof sanctuaryReturn!=='undefined'&&sanctuaryReturn||typeof inCourt==='function'&&inCourt())return null
@@ -306,7 +400,7 @@ let a=fires[fire];Object.assign(p,{x:a.x,y:a.y+25,hp:hp(),sp:sp(),mp:mp(),flasks
 populate();fx=[];save()
 }
 function character(old={}){
-return {v:old.v||0,e:old.e||0,s:old.s||0,m:0,runes:old.runes||0,dir:-1.57,regions:realms.map(region),ore:0,weapon:0,spell:0,shield:0,owned:[[0],[0],[0]],up:[0,0,0,0,0]}
+return {v:old.v||0,e:old.e||0,s:old.s||0,m:0,runes:old.runes||0,dir:-1.57,regions:realms.slice(0,crownRealms).map(region),castles:2,ore:0,weapon:0,spell:0,shield:0,owned:[[0],[0],[0]],up:[0,0,0,0,0]}
 }
 function fresh(){
 drop=null;p=character();enter(0)
@@ -320,9 +414,19 @@ p.regions[0].lit=[...new Set([0,saved.fire||0])]
 if(saved.drop)p.runes+=saved.drop.runes
 drop=null;enter(saved.won?1:0);say('Legacy hero restored · '+realms[zone][0],4);return
 }
-;({p,enemies,drop,fire,zone,shots,zones}=saved);sanctuaryReturn=null;patrols=new WeakMap();prepareCampaign();prepareHero();p.regions.forEach((r,i)=>r.lit??=i===zone?[fire]:r.won?[0]:[]);build();repairPositions();loot=current().items;if(trip())finds=[];else roadEnemies();scatter();buildStealthAndNight();settleWorld();if(!trip()&&!sanctuaryReturn){livePrepare();fieldPrepare()};if(nearby()>=0)clearFlames();accoladeUntil=0;award();play();say(objective())
+;({p,enemies,drop,fire,zone,shots,zones}=saved);sanctuaryReturn=null;patrols=new WeakMap();prepareCampaign();prepareHero();p.regions.forEach((r,i)=>r.lit??=i===zone?[fire]:r.won?[0]:[]);build();if(!enemies.length&&!trip())populate();repairPositions();loot=current().items;if(trip())finds=[];else roadEnemies();scatter();buildStealthAndNight();settleWorld();if(!trip()&&!sanctuaryReturn){livePrepare();fieldPrepare()};if(nearby()>=0)clearFlames();accoladeUntil=0;award();play();say(objective())
 }
 function say(s,l=2){notice=s;expiry=time+l}
+// One-line tips shown once per hero the first time a mechanic appears (p.hints bit flags).
+const hintBits={ore:0,goods:1,trader:2,spring:3,levelUp:4,stone:5,bearing:6,somber:7}
+function firstHint(key,text){
+  const bit=1<<hintBits[key]
+  if(!p||(p.hints||0)&bit)return
+  p.hints=(p.hints||0)|bit
+  if(!hintsOn())return
+  const wait=Math.max(0,(expiry-time)*1000)
+  setTimeout(()=>{if(mode==='play')say(text,2.8)},wait)
+}
 function nearby(){return fires.findIndex(a=>D(p,a)<=54)}
 function interaction(){
   if(typeof sanctuaryReturn!=='undefined'&&sanctuaryReturn)return worldInteraction()
@@ -330,6 +434,7 @@ function interaction(){
   if(byDoor())return {x:220,y:467,prompt:'◊ Listen'}
   let who=nearbyTraveller()
   if(who>=0)return {...meeting(who),prompt:'✧ Speak'}
+  const portal=cradleAction();if(portal)return portal
   let i=nearby()
   if(i>=0)return {...fires[i],flame:true,prompt:current().lit.includes(i)?'✦ Rest':'✦ Light & rest'}
   let wi=typeof worldInteraction==='function'?worldInteraction():null
@@ -342,10 +447,12 @@ function refreshPrompt(){
   if(o&&b.textContent!==o.prompt)b.textContent=o.prompt
 }
 function rest(){
+if(duelActive()){say('Crimson duel');return}
 if(mode==='play'&&typeof sanctuaryReturn!=='undefined'&&sanctuaryReturn){let wi=worldInteraction();if(wi)wi.act();return}
 if(mode==='play'&&offering()){placeChorus();return}
 if(mode==='play'&&byDoor()){unseal();return}
 if(mode==='play'&&nearbyTraveller()>=0){talk(nearbyTraveller());return}
+if(mode==='play'&&cradleAction())return cradleAction().act()
 let i=nearby()
 if(i<0){
   if(mode==='play'){
@@ -370,7 +477,7 @@ return [x/n,y/n]
 }
 // Invincibility, movement and the somersault all last exactly this long.
 const rollTime=.44
-const guardCost=()=>[18,26,20][p.shield]*(p.role===0?.65:1)
+const guardCost=()=>[18,26,20][p.shield]*(p.role===0?.65:1)*guardDrain()
 function guarding(){return (held||keys.KeyL)&&!p.lock&&p.sp>=guardCost()}
 function act(id){
 if(mode!=='play')return
@@ -392,7 +499,8 @@ if(id==='flask'){
 const vialOnSip=p.vialReady&&p.vialMode===0
 if(!p.flasks||p.hp>=hp()&&!vialOnSip){say(!p.flasks?'No flasks':'Full health',.7);return}
 p.flasks--;if(vialOnSip)triggerWondrousVial()
-if(hasCharm(6)||secretWon())p.mp=mp();p.hp=secretWon()?hp():Math.min(hp(),p.hp+Math.round(hp()*flaskPower()/100));p.lock=.52;tone(360,.5,'sine',890);burst(p,'#ffce68');save();return
+if(hasCharm(30)){p.conch=12;p.playerRot=0}
+if(hasCharm(6)||secretWon())p.mp=mp();p.hp=secretWon()?hp():Math.min(hp(),p.hp+Math.round(hp()*flaskPower()/100*healBoost()));p.lock=.52;tone(360,.5,'sine',890);burst(p,'#ffce68');save();return
 }
 const tier=loadTier()
 p.sp-=use;p.delay=(id==='roll'?.32*[.88,1,1.14][tier]:.39)*(hasCharm(9)?.65:1)
@@ -403,7 +511,7 @@ p.pending=null;p.swing=0;p.roll=rollTime;p.rollWindow=.58;p.lock=rollTime+.1;bru
 let target=rip||enemies.filter(a=>a.hp>0&&D(p,a)<aimRange(id)&&sight(p,a)&&!inactive(a)).sort((a,b)=>D(a,p)-D(b,p))[0]
 if(target)p.dir=angle(p,target)
 if(id==='cast'){
-p.mp-=mana;p.lock=isToolSpell(p.spell)?.38:.51;tone(isToolSpell(p.spell)?340:830,.36,'sine',200)
+p.mp-=mana;p.lock=(isToolSpell(p.spell)?.38:.51)*castSpeed();tone(isToolSpell(p.spell)?340:830,.36,'sine',200)
 let power=spellPower()*(p.spell===2?liveFire():1)
 if(castAdvancedSpell(p.spell,power)){save();return}
 if(p.spell===1){
@@ -419,7 +527,7 @@ const rolling=!heavy&&(p.rollWindow||0)>0&&!wasRiding
 const mounted=wasRiding||heavy&&(p.mountWindow||0)>0
 p.rollWindow=0;if(heavy)p.mountWindow=0;if(counter)p.counterWindow=0
 p.pending={heavy,t:counter?.09:heavy?gear()[4]*.80:.085,hold:0,charged:false,counter,rolling,mounted}
-p.lock=gear()[4]*(counter?1.15:heavy?1.88:1);tone(counter?480:heavy?125:320,.18,'triangle');brush(heavy?1650:2780,heavy?.29:.17,.16)
+p.lock=gear()[4]*(counter?1.15:heavy?1.88:1)*castSpeed()*(weaponAffinity()===7?.92:1);tone(counter?480:heavy?125:320,.18,'triangle');brush(heavy?1650:2780,heavy?.29:.17,.16)
 }
 for(let [id,d] of Object.entries({guard:'M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6Z M12 6V17',cast:'M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9Z',light:'M4 20L9 15M5 12L12 19M8 13L17 4L21 3L20 7L11 16Z',heavy:'M4 21L17 8M9 5L14 2L22 10L19 15L15 10L13 12L11 10L13 8Z',roll:'M4 12A8 8 0 1 1 7 19M1 8L4 13L9 9M9 13Q13 6 16 13Q16 18 11 16',flask:'M9 3H15M10 4V9Q0 17 10 21H14Q24 17 14 9V4M6 14H18'})){
 let b=document.createElement('button');b.id=id;b.className='action';b.innerHTML=icon(d)+'<span>'+id+'</span>';$('controls').append(b)
@@ -482,7 +590,8 @@ canvas.onpointerdown=e=>{
     let at={x:p.x+(e.clientX-r.left)*W/r.width-W/2,y:p.y+(e.clientY-r.top)*H/r.height-H*.54}
     if(D(at,{x:obj.x,y:obj.y-(obj.flame?12:0)})<29){captureThumb(canvas,e);rest();return}
   }
-  if(e.clientX>=innerWidth*.45||joy!==null)return
+  const padRight=typeof padOnRight==='function'&&padOnRight()
+  if((padRight?e.clientX<=innerWidth*.55:e.clientX>=innerWidth*.45)||joy!==null)return
   joy=e.pointerId;captureThumb(canvas,e)
   let r=$('pad').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2
   origin={x:cx,y:cy,cx,cy,radius:r.width*.30}
@@ -546,8 +655,8 @@ function arcHit(a,b,r,half){return D(a,b)<r&&(half>=Math.PI||Math.cos(a.dir-angl
 function pickup(item,rar){
 let name
 if(item>=20){let i=item-20;name=weapons[i][0];if(p.owned[0].includes(i)){p.ore+=2;name+=' · +2 ore'}else{p.owned[0].push(i);name+=' · Gear'}}
-else if(item===10){p.runes+=120+zone*50;name='Rune cache'}
-else if(item===9){p.ore+=3;name='+3 ore'}
+else if(item===10){p.runes+=Math.round(120+lvl()*50);name='Rune cache'}
+else if(item===9){p.ore+=3;name='+3 ore'+cacheStones(2)}
 else{
 let tab=item<5?0:item<7?1:2,id=item-[0,4,6][tab]
 name=[weapons.map(w=>w[0]),shields,spells][tab][id]
@@ -557,6 +666,7 @@ else{p.owned[tab].push(id);name+=' · Open gear to equip'}
 tone(620,.36,'sine',960);if(rar>=2)tone(rar===3?1180:980,.5,'sine',1560);say((rar>=2?rarities[rar][0]+' · ':'')+name,2.4);save()
 }
 function hurt(a,amount,heavy=false,pierce=false,stancePts=0,fromStatus=false){
+if(a.invader&&invaderEvades(a))return
 if(a.hp<=0||inactive(a)||a.shroud>0)return
 if(a.brittle>0)amount*=1.15
 if(a.affix==='Warded'&&!heavy)amount*=.55
@@ -568,7 +678,7 @@ if(a.dummy){
   if(time>dummyLog.reset){dummyLog.combo=0;dummyLog.hits=0}
   dummyLog.last=dealt;dummyLog.combo+=dealt;dummyLog.hits++;dummyLog.reset=time+3.2
   a.hp=Math.max(15000,a.max-(dummyLog.combo%80000))
-  a.flash=.13;if(!fromStatus){tone(106,.2,'sawtooth');burst(a,'#ffae60');addStance(a,stancePts||(heavy?24:0))}
+  a.flash=.13;if(!fromStatus){tone(106,.2,'sawtooth');burst(a,'#ffae60');addStance(a,(stancePts||(heavy?24:0))*stanceBonus())}
   return
 }
 a.hp-=dealt;if(a.boss&&phaseShift(a))return
@@ -578,6 +688,8 @@ if(a.echoCourt)return courtFall()
 if(wildFall(a,heavy))return
 wildDeath(a);logFoe(a)
 p.defeated=(p.defeated||0)+1
+if(a.invader)return invaderVictory(a)
+if(cradleDeath(a))return
 if(a.field){fieldVictory(a);return}
 if(a.rival){finishTrial();return}
 if(a.side){exileVictory();return}
@@ -587,20 +699,24 @@ if(p.armor===3)p.hp=Math.min(hp(),p.hp+4)
 if(crafted(10))p.hp=Math.min(hp(),p.hp+3)
 if(p.role===4)p.hp=Math.min(hp(),p.hp+5)
 if(relic(0))p.hp=Math.min(hp(),p.hp+5)
-let gain=Math.round((typeof runeReward==='function'?runeReward(a):a.nightWarden?560+zone*240:a.boss?850+zone*250:a.ward?180:a.big?75:40)*(typeof ngRuneMult==='function'?ngRuneMult():1))
+let gain=Math.round((typeof runeReward==='function'?runeReward(a):a.nightWarden?560+lvl()*240:a.boss?850+lvl()*250:a.ward?180:a.big?75:40)*(typeof ngRuneMult==='function'?ngRuneMult():1))
 gain=Math.round(gain*charmBuff("runes")*(1+(a.tier||0)*.12)*(1+.05*keepsakeCount(1)))
 if(hasGift(2))p.encore=time+3
 if(crafted(9))gain=Math.round(gain*1.2)
 if(typeof kitted==='function'&&kitted(4))gain=Math.round(gain*1.1)
-const goodsText=(commonDrop(a)||'')+charmDrop(a)+ritualLoot(a)
+const goodsText=(commonDrop(a)||'')+charmDrop(a)+ritualLoot(a)+stoneDrop(a)+bearingDrop(a)+duskSpoils(a)
 if(p.role===7)gain=Math.round(gain*1.3)
-p.runes+=gain+zone*10;p.ore+=a.boss?5:a.nightWarden?4:a.ward?2:0;say('+'+(gain+zone*10)+' runes'+goodsText,1.3)
-if(a.eclipse){eclipseSlain(gain+zone*10);return}
+if(hasCharm(32))gain=Math.round(gain*1.1)
+p.runes+=gain+Math.round(lvl()*10);p.ore+=a.boss?5:a.nightWarden?4:a.ward?2:0;say('+'+(gain+Math.round(lvl()*10))+' runes'+goodsText,1.3)
+if(a.boss||a.nightWarden||a.ward)firstHint('ore','Smithing ore · Temper charms at a flame')
+if(goodsText)firstHint('goods','Common goods · Craft in the Field kit or sell to traders')
+if(p.runes>=cost())firstHint('levelUp','Enough runes · Rest at a flame to level up')
+if(a.eclipse){eclipseSlain(gain+Math.round(lvl()*10));return}
 if(a.nightWarden){
   if(!p.nightSlain.includes(zone))p.nightSlain.push(zone)
   p.stock[4]=(p.stock[4]||0)+3
   if(!p.spirits.includes(4))p.spirits.push(4)
-  say(nightStalkers[zone]+' felled · +4 ore & 3 Pearl',2.8)
+  say(nightStalkers[tz()]+' felled · +4 ore & 3 Pearl'+goodsText,2.8)
   save();return
 }
 if(a.ward&&!trip()){current().seals.push(a.i);say(objective(),3)}
@@ -611,14 +727,23 @@ if(firstCrown)p.tears=(p.tears||0)+1
 prepareVows()
 if(zone===2)roadObjects()
 
+if(zone>=crownRealms&&zone<=8){
+  const islandLoot={6:[28,30,12],7:[27,31,13],8:[35,32,null]}[zone]
+  let extra=grantStoryCharm(islandLoot[0])
+  if(!p.owned[0].includes(islandLoot[1])){p.owned[0].push(islandLoot[1]);extra+=' · '+weapons[islandLoot[1]][0]}
+  if(islandLoot[2]!==null&&!p.armors.includes(islandLoot[2])){p.armors.push(islandLoot[2]);extra+=' · '+vestments[islandLoot[2]][0]}
+  chime(330);say(realms[zone][1]+' slain · Island cleared',3.5)
+  doorMessage('+'+(gain+Math.round(lvl()*10))+' runes · +5 ore'+extra)
+  save();return
+}
 if(finished()){chooseEndingDialog(gain);return}
 chime(330)
 say(realms[zone][1]+' slain · '+crowns()+'/6 crowns',3.5)
-doorMessage('+'+(gain+zone*10)+' runes · +5 ore. '+(zone===2?'Three instruments wake. Check your journal.':'Ride on. Open Map → World to choose a trail.'))
+doorMessage('+'+(gain+Math.round(lvl()*10))+' runes · +5 ore. '+(zone===2?'Three instruments wake. Check your journal.':'Ride on. Open Map → World to choose a trail.'))
 }else if(spoil)loot.push(spoil)
 save()
 }else if(!fromStatus){
-  const broken=addStance(a,stancePts||(heavy?24:0))
+  const broken=addStance(a,(stancePts||(heavy?24:0))*stanceBonus())
   if(!broken&&heavy)stagger(a)
 }
 }
@@ -636,7 +761,7 @@ dialog('You fell','<p>'+(drop?drop.runes+' runes await at the gold pillar.':'You
 }
 function hit(amount,attacker=null){
 if(p.roll>0||p.immune>0||mode!=='play')return
-if(p.riding&&(amount>=hp()*.22||attacker?.boss)){p.riding=false;p.mountWindow=.35}
+if(p.riding&&(amount>=hp()*dismountAt()||attacker?.boss)){p.riding=false;p.mountWindow=.35}
 amount*=charmBuff("taken")
 if(crafted(5))amount*=.92
 if(hunted(2))amount*=.93
@@ -654,13 +779,14 @@ if(guarding()&&p.sp>=drain){
 const perfect=time-guardAt<=.18
 p.counterWindow=.6
 if(perfect){
+  if(hasCharm(26))p.musicBox=6
   p.sp-=Math.ceil(drain*.3);p.delay=.32
   p.mp=Math.min(mp(),p.mp+8);p.immune=.24
   chime(587);burst(p,'#fff3a1');say('Perfect deflect · Tap Heavy',1.1)
   if(attacker&&D(p,attacker)<115){addStance(attacker,44);stagger(attacker)}
   return
 }
-p.sp-=drain;p.delay=.65;amount*= [.28,.10,.20][p.shield]
+p.sp-=drain;p.delay=.65;amount*= [.28,.10,.20][p.shield]*guardBonus()
 if(p.shield===2)p.mp=Math.min(mp(),p.mp+8)
 tone(750,.2);brush(3900,.21,.23);burst(p,'#77efff')
 }
@@ -677,14 +803,14 @@ p.seconds=(p.seconds||0)+dt;ritualTick(dt)
 p.cooldown=Math.max(0,(p.cooldown||0)-dt)
 let skill=p.cooldown?Math.ceil(p.cooldown)+'s':p.role===undefined?'Class':'Skill'
 if($('art').textContent!==skill)$('art').textContent=skill
-for(let k of ['lock','immune','delay','flash','swing','counterWindow','rollWindow','mountWindow','coatTime','goldenVow'])p[k]=Math.max(0,(p[k]||0)-dt)
+for(let k of ['lock','immune','delay','flash','swing','counterWindow','rollWindow','mountWindow','coatTime','goldenVow','musicBox','conch'])p[k]=Math.max(0,(p[k]||0)-dt)
 if(p.coatTime<=0)p.coating=0
 if(castHeld||keys.KeyQ){
   castHold+=dt
   if(castHold>=.42&&!castCycled){castCycled=true;cycleAttuned()}
 }else{castHold=0;castCycled=false}
 updateSpirits(dt)
-p.mp=Math.min(mp(),p.mp+dt*charmBuff("focus")*(4+effective(p.m,12)*.13+(crafted(8)?2:0))*(relic(1)?1.35:1))
+p.mp=Math.min(mp(),p.mp+dt*charmBuff("focus")*(4+effective(p.m,12)*.13+(crafted(8)?2:0)+(hasCharm(27)&&p.night?2.5:0))*(relic(1)?1.35:1))
 if(!p.delay&&!guarding())p.sp=Math.min(sp(),p.sp+dt*charmBuff("stamina")*(relic(4)?49:35)*(hasCharm(5)?1.35:1)*(p.armor===1?1.05:1)*(typeof kitted==='function'&&kitted(5)?1.1:1)*((p.vialStamina||0)>0?1.8:1))
 let [x,y]=direction();p.moving=!!(x||y)
 const bx0=p.x,by0=p.y,bossBefore=typeof activeBoss==='function'?activeBoss():null
@@ -698,7 +824,9 @@ if(p.riding)hoofbeats(Math.hypot(p.x-u,p.y-v))
 if(typeof tickSaddle==='function')tickSaddle(dt,x,y)
 }
 if(bossBefore&&activeBoss())clampBossArena(bx0,by0)
-if(sealed()&&p.y<408&&Math.abs(p.x-900)<200){p.y=408;say(objective(),1.8)}
+tickPhantoms(dt,bx0,by0)
+if(sealed()&&p.y<408&&Math.abs(p.x-900)<200){p.y=408;say(priorCrownMissing()?'Sealed · Claim '+realms[zone-1][0]+'’s Crown first':objective(),1.8)}
+if(cradleTick(dt))return
 if(tickDoorways(x,y))return
 if(p.pending&&p.pending.heavy&&!p.pending.counter&&!p.pending.charged&&(heavyHeld||keys.KeyK)){
   p.pending.hold=(p.pending.hold||0)+dt
@@ -712,19 +840,29 @@ if(mode!=='play')return
 projectiles(dt)
 if(mode!=='play')return
 if(!sanctuaryReturn){
-  gather()
+  gather();tickDusk(dt)
   if(trip())trialTick(dt)
   else{
-    touchRoad();tickAtlas(dt);tickSecrets();tickWilds();tickAmbush();if(tickPasses())return
+    touchRoad();tickAtlas(dt);tickSecrets();tickWilds();tickAmbush();if(typeof tickFarms==='function')tickFarms();if(tickPasses())return
     if(mode==='play')liveTick(dt)
   }
 }
 if(mode!=='play')return
-if(!sanctuaryReturn&&!trip()&&!relic(zone)&&D(p,nodes[vault()])<28){
+if(!sanctuaryReturn&&!trip()&&zone<crownRealms&&!relic(zone)&&D(p,nodes[vault()])<28){
 if(enemies.some(a=>a.i===vault()&&a.hp>0))say('Clear the chamber to claim the relic',1)
 else{
 current().relic=true;save();tone(690,.6)
-if(p.riding)say('Relic · '+relics[zone][0],3);else dialog(relics[zone][0],'<p>Permanent relic · '+relics[zone][1]+'</p>',[['Continue',play]])
+if(p.riding)say('Relic · '+relics[tz()][0],3);else dialog(relics[tz()][0],'<p>Permanent relic · '+relics[tz()][1]+'</p>',[['Continue',play]])
+return
+}}
+if(!sanctuaryReturn&&!trip()&&zone>=crownRealms&&zone<=8&&!current().relic&&D(p,nodes[vault()])<28){
+if(enemies.some(a=>a.i===vault()&&a.hp>0))say('Clear the chamber to claim the shrine',1)
+else{
+const isleGift={6:[28,12],7:[27,13],8:[35,null]}[zone]
+current().relic=true;let msg=grantStoryCharm(isleGift[0])+giveStone('somber',stoneTiers[zone][0])
+if(isleGift[1]!==null&&!p.armors.includes(isleGift[1])){p.armors.push(isleGift[1]);msg+=' · '+vestments[isleGift[1]][0]}
+save();tone(690,.6)
+if(p.riding)say('Shrine claimed'+msg,3);else dialog(realms[zone][0]+' shrine','<p>'+msg.replace(/^ · /,'')+'</p>',[['Continue',play]])
 return
 }}
 for(let i=loot.length-1;i>=0;i--)if(D(p,loot[i])<(p.riding?33:23)){const o=loot.splice(i,1)[0];pickup(o.item,o.rar)}
@@ -775,12 +913,12 @@ function bar(x,y,w,n,c,h=6){rect(x-2,y-2,w+4,h+4,'#100d17');rect(x-1,y-1,w+2,h+2
 function draw(){
 let X=Math.round(p.x-W/2),Y=Math.round(p.y-H*.54)
 ctx.save();ctx.translate(-X,-Y);rect(X,Y,W,H,'#101420');ctx.drawImage(terrain,0,0);drawFrontier(X,Y)
-drawLights();drawCaches();drawWorldFeatures();drawSteles();drawSites();if(typeof drawSprings==='function')drawSprings();drawTraders();drawSecrets();drawPasses();drawWeather();drawBeacons();drawRoadGuide();if(trip())drawTrial();else if(!sanctuaryReturn){drawRoad();drawTravellers();drawBuilds();liveDraw();fieldDraw()}
+drawLights();drawCaches();drawWorldFeatures();drawDusk();drawSteles();drawSites();if(typeof drawSprings==='function')drawSprings();drawTraders();drawSecrets();drawPasses();drawCradle();if(typeof drawFarmAuras==='function')drawFarmAuras();drawWeather();drawBeacons();drawRoadGuide();drawEncounters();if(trip())drawTrial();else if(!sanctuaryReturn){drawRoad();drawTravellers();drawBuilds();liveDraw();fieldDraw()}
 if(!sanctuaryReturn)fires.forEach((a,i)=>{
 if(current().lit.includes(i))shrine(a)
 else{shadow(a.x,a.y,12);rect(a.x-10,a.y-5,20,6,'#645455');glow(a.x,a.y-13,28,'#badeff80');label('♢',a.x,a.y-8+2*Math.sin(time*3),18,'#d7f0ff')}
 })
-if(!trip()&&!sanctuaryReturn&&!relic(zone)){
+if(!trip()&&!sanctuaryReturn&&((zone<crownRealms&&!relic(zone))||(zone>=crownRealms&&zone<=8&&!current().relic))){
 let {x,y}=nodes[vault()]
 glow(x,y,50,'#ffc45088');label('☆',x,y+5,28,'#ffe876')
 }
@@ -824,7 +962,7 @@ if(a===p&&inStealthBrush())label('◐ Hidden',p.x,p.y-39,9,'#a9f0be')
 if(a.dummy)label('⚙ Sparring Construct',a.x,a.y-58,10,'#ffd986')
 else if(a.eclipse){glow(a.x,a.y-16,46,'#ff1e1e55');label('☾ Crimson Eclipse',a.x,a.y-65,10,'#ff6a6a')}
 else if(a.affix)label('◈ '+foeName(a),a.x,a.y-(a.big?66:50),10,'#ffd24a')
-else if(a.nightWarden)label('☾ '+nightStalkers[zone],a.x,a.y-65,10,'#c4d9ff')
+else if(a.nightWarden)label('☾ '+nightStalkers[tz()],a.x,a.y-65,10,'#c4d9ff')
 else if(a.ward)label(trip()?'◆ Captain':'◆ Warden',a.x,a.y-65,10,'#ffad77')
 if(a!==p&&!a.boss&&(a.state!=='patrol'||a.openRiposte>0)){
   const by=a.y-(a.big?45:37)
@@ -854,11 +992,11 @@ if(boss){
   bar(W/2-85,H-25,170,boss.hp/boss.max,'#b52e28')
   if((boss.poise||0)>0||boss.openRiposte>0)rect(W/2-85,H-17,boss.openRiposte>0?170:Math.min(170,170*boss.poise/stanceMax(boss)),2,'#ffd86b')
   let tags=(boss.brittle>0?' · ❄':'')+(boss.rotted>0?' · ☣':'')+(boss.openRiposte>0?' · RIPOSTE':'')
-  label((fieldName(boss)||boss.rival?.name||(boss.side?outcasts[zone]:realms[zone][1]))+' · '+boss.phase+'/'+stages(boss)+tags,W/2,H-32,12)
+  label((fieldName(boss)||boss.rival?.name||(boss.side?outcasts[tz()]:realms[zone][1]))+' · '+boss.phase+'/'+stages(boss)+tags,W/2,H-32,12)
 }
 if(time<accoladeUntil)label('✦ '+accolade,W/2,36,11,'#ffde77')
 if(time<expiry)label(notice,W/2,65,11)
-drawDoorMessage()
+drawDoorMessage();drawInvasion()
 if(sameDrop()&&D(p,drop)>120){let t=angle(p,drop);label('◆',W/2+Math.cos(t)*96,H*.54+Math.sin(t)*96,13,'#ffe346')}
 drawBeaconArrows()
 }
@@ -891,7 +1029,7 @@ function frame(t){
   }catch(error){recoverFrame(error)}
 }
 requestAnimationFrame(frame)
-const release='ashen-vow-realms-2'
+const release='ashen-vow-covenant-1'
 function offlineBadge(){
   let status=$('status').textContent
   for(const el of document.querySelectorAll('.offlineBadge')){

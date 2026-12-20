@@ -9,14 +9,14 @@ const hunts=[
   {name:'Last Light of Vesper',x:1434,y:946,sign:'☾',hint:'A fallen star haunts the eastern road.',moves:['crown','spiral','rush','cut'],rage:['blink','nova']}
 ]
 const huntRadius=124
-function fieldName(a){return a.field&&hunts[zone].name}
+function fieldName(a){return a.field&&hunts[tz()].name}
 function fieldPrepare(){
   if(trip()||sanctuaryReturn||current().fieldWon||enemies.some(a=>a.field))return
-  const {x,y}=hunts[zone],max=Math.round(enemyHealth('boss')*.84)
+  const {x,y}=hunts[tz()],max=Math.round(enemyHealth('boss')*.84)
   enemies.push(tuneFoe({i:-1,kind:'boss',field:true,boss:true,phase:1,x,y,hx:x,hy:y,max,hp:max,dir:0,
     state:'patrol',timer:0,flash:0,swing:0,step:0,frozen:0}))
 }
-function fieldInside(a){return D(p,hunts[zone])<=huntRadius}
+function fieldInside(a){return D(p,hunts[tz()])<=huntRadius}
 function fieldRoam(a,dt){
   const t=a.trailAngle=((a.trailAngle||0)+dt*.46)%(2*Math.PI)
   const goal={x:a.hx+72*Math.cos(t),y:a.hy+56*Math.sin(t*(zone%2+1))}
@@ -25,7 +25,7 @@ function fieldRoam(a,dt){
   move(a,step*Math.cos(a.dir),step*Math.sin(a.dir))
 }
 function fieldRotation(a){
-  const {moves,rage}=hunts[zone]
+  const {moves,rage}=hunts[tz()]
   return a.phase===1?moves:a.phase===2?[...moves,...rage]:[...rage,...moves,'blink','snipe']
 }
 // Follow-up strikes share the standard warnings, shield and roll checks.
@@ -63,18 +63,18 @@ function fieldHazards(a,power){
 function fieldRumour(){
   if(trip()||sanctuaryReturn||current().fieldWon)return ''
   if(!current().fieldHeard){current().fieldHeard=true;save()}
-  const h=hunts[zone]
+  const h=hunts[tz()]
   return '<p>? Rumour · '+h.name+' — '+h.hint+' Marked on your map.</p>'
 }
 function fieldMark(mark){
-  if(current().fieldHeard&&!current().fieldWon)mark(hunts[zone],'#ffb87d','?',27)
+  if(current().fieldHeard&&!current().fieldWon)mark(hunts[tz()],'#ffb87d','?',27)
 }
 function fieldDraw(){
-  const h=hunts[zone]
+  const h=hunts[tz()]
   if(current().fieldWon||D(p,h)>W+150)return
   ctx.save()
   // Each seal uses a different geometry, drawn beneath combat warnings.
-  const points=[3,8,6,4,12,5][zone]
+  const points=[3,8,6,4,12,5][tz()]
   ctx.strokeStyle=accent+'50';ctx.lineWidth=2
   for(let i=0;i<points;i++){
     const t=i*Math.PI*2/points,tip=t+Math.PI/points,end=t+2*Math.PI/points

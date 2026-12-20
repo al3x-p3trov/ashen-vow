@@ -202,23 +202,30 @@ const schools=[
   ['Bloodbound','quake','lance','mortar','sweep'],
   ['Frost','spiral','crown','rush','rain']
 ]
-const volumes=(i,z=zone)=>chronicle[z][i].length
-const chapterNo=()=>Math.floor(trip().d/3)
-const chapter=()=>chronicle[zone][trip().i][chapterNo()]
+const volumes=(i,z=zone)=>chronicle[realmTheme[z]??z][i].length
+// Story castles have two floors: the Courtyard & Archive (every chapter's recording on a
+// lectern in its side gallery) and the Inner Keep, where the last chapter's keeper waits.
+const legacyDepths=(i,z=zone)=>volumes(i,z)*3
+const chapterNo=()=>isStory()?(trip().d?volumes(trip().i)-1:0):Math.floor(trip().d/3)
+const storyFloorName=(d,i=trip().i)=>d?chronicle[tz()][i].at(-1)[2]:chronicle[tz()][i][0][0]
+const chapter=()=>chronicle[tz()][trip().i][chapterNo()]
 const isStory=()=>!!trip()&&trip().i<2
 const isErrand=()=>!!trip()&&trip().i>=10
 const expedition=()=>!!trip()&&current()?.weave===1
-const hasBoss=()=>finalDepth()||isStory()&&trip().d%3===2
+const hasBoss=()=>finalDepth()
 const trackKey=(i,d,z=zone)=>z+'-'+i+'-'+d
 function storyBoss(){
   const c=chapter(),school=schools[c[4]],R=seed(pathSeed()+1069)
   let moves=school.slice(1),form=(zone+chapterNo()+trip().i*3)%6
   if(chapterNo()===volumes(trip().i)-1)form=zone
   if(chapterNo()>0)moves.splice(2,0,moves.splice(Math.floor(R()*2),1)[0])
+  // The keeper gains one more move for its last phase.
+  const extra=['nova','orbit','rain','sweep'].find(m=>!moves.includes(m))
+  if(extra)moves.push(extra)
   return {name:c[3],form,moves,trait:school[0]}
 }
 function bookTitle(){
-  return isStory()?chapter()[trip().d%3]:roadNames[zone][trip().i]
+  return isStory()?storyFloorName(trip().d):roadNames[tz()][trip().i]
 }
 function migrateBooks(){
   if(!p.books){
@@ -229,6 +236,29 @@ function migrateBooks(){
   }
   p.readings??=[];p.seconds??=0;p.deaths??=0;p.defeated??=0;p.allies??=[]
   p.honours??=[];p.footsteps??=[];p.survivors??=[]
+  migrateCastles()
+}
+// Saves from before the two-floor castles: progress maps onto the new floors, every chapter
+// already played keeps its recording, and a hero standing inside an old floor steps outside.
+function migrateCastles(){
+  if(p.castles===2)return
+  for(let z=0;z<crownRealms;z++)for(let i=0;i<2;i++){
+    const n=legacyDepths(i,z),key=d=>trackKey(i,d,z)
+    let reached=0
+    while(reached<n&&p.trails[key(reached)]?.won)reached++
+    for(let c=0;c<volumes(i,z);c++){
+      const id=readingId(z,i,c)
+      if([0,1,2].some(k=>p.trails[key(c*3+k)]?.won)&&!p.readings.includes(id))p.readings.push(id)
+    }
+    for(let d=1;d<n;d++)delete p.trails[key(d)]
+    if(reached>=n)p.trails[key(1)]={...region(),items:[],marks:[],weave:1,won:true}
+  }
+  if(p.trip&&p.trip.i<2&&p.trip.d>0){
+    p.trip=null;fire=p.returnFire||0;enemies=[]
+    if(p.returnSite&&p.returnSite.zone===zone)Object.assign(p,{x:p.returnSite.x,y:p.returnSite.y})
+    p.returnSite=null
+  }
+  p.castles=2
 }
 function progressOf(i,z=zone){
   let d=0
@@ -237,25 +267,23 @@ function progressOf(i,z=zone){
 }
 function storyCount(){
   let total=0
-  for(let z=0;z<realms.length;z++)for(let i=0;i<2;i++)total+=progressOf(i,z)
+  for(let z=0;z<crownRealms;z++)for(let i=0;i<2;i++)total+=progressOf(i,z)
   return total
 }
-function roadChapters(i,back,tab=0,selected){
-  const progress=progressOf(i),n=volumes(i)
-  let page=selected??Math.min(n-1,Math.floor(progress/3))
-  let entry=chronicle[zone][i][page],done=progress>=page*3+3,locked=progress<page*3
-  let opts=[]
-  for(let j=0;j<3;j++){
-    const d=page*3+j
-    let label=entry[j],disabled=d>progress
-    opts.push([(d<progress?'✓ ':disabled?'◇ ':'▶ ')+label,()=>markSite(i,()=>roadChapters(i,back,tab,page)),disabled])
-  }
-  dialog(roadNames[zone][i]+' · '+(page+1)+'/'+n,
-    '<p class="lead">'+(locked?'Finish the preceding chapter to follow this lead.':done&&page===n-1?testimonies[zone][i]:entry[5])+'</p><div id="stages"></div><p>'+(done?'Chapter complete':locked?'Sealed':'Find the castle in the realm and go in.')+'</p>',[
-    ['‹ Earlier',()=>roadChapters(i,back,tab,page-1),page===0],
-    ['Later ›',()=>roadChapters(i,back,tab,page+1),page>=n-1],
-    ['Back',()=>routeBoard(back,tab)]])
-  for(let [label,fn,disabled] of opts){let b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=fn;$('stages').append(b)}
+function roadChapters(i,back,tab=0){
+  const progress=progressOf(i),n=volumes(i),done=progress>=2,entries=chronicle[tz()][i]
+  const floors=[storyFloorName(0,i)+' · Courtyard & Archive',storyFloorName(1,i)+' · The Inner Keep']
+  const heard=entries.map((e,c)=>(p.readings.includes(readingId(zone,i,c))?'▤ ':'◇ ')+e[0]).join('<br>')
+  dialog(roadNames[tz()][i]+' · '+Math.min(progress,2)+'/2',
+    '<p class="lead">'+(done?testimonies[tz()][i]:entries[progress?n-1:0][5])+'</p><div id="stages"></div>'+
+    '<p class="kit">Recordings in the archive gallery · '+entries.filter((e,c)=>p.readings.includes(readingId(zone,i,c))).length+'/'+n+'<br>'+heard+'</p>'+
+    '<p>'+(done?'Castle cleared':'Find the castle in the realm to enter.')+'</p>',
+    [['Back',()=>routeBoard(back,tab)]])
+  floors.forEach((label,d)=>{
+    const b=document.createElement('button')
+    b.textContent=(d<progress?'✓ ':d>progress?'◇ ':'▶ ')+label;b.disabled=d>progress
+    b.onclick=()=>markSite(i,()=>roadChapters(i,back,tab));$('stages').append(b)
+  })
 }
 function readingId(z,i,c){return z*12+i*6+c}
 function recordedPage(id){

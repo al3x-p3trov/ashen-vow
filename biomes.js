@@ -10,10 +10,10 @@ const biomeBook=[
   [['Rosewater Vale','#fa628d',5],['Bleeding Gardens','#c2264f',6],['Eclipse Steps','#ffd6e6',8]]
 ]
 const bandOf=y=>{const d=realmDepth(y);return d<.34?0:d<.68?1:2}
-const biomeName=(y=p.y)=>biomeBook[zone][bandOf(y)][0]
+const biomeName=(y=p.y)=>biomeBook[tz()][bandOf(y)][0]
 function paintBiomes(){
   if(trip())return
-  const R=seed(4471+zone*31),book=biomeBook[zone]
+  const R=seed(4471+zone*31),book=biomeBook[tz()]
   // A soft wash over walkable ground, fading between bands.
   for(let y=440;y<1780;y+=8){
     const d=realmDepth(y),mid=Math.max(0,1-Math.abs(d-.5)/.22),north=Math.max(0,Math.min(1,(d-.62)/.16))
@@ -47,24 +47,32 @@ function growth(kind,x,y,c,R){
     case 9:rect(x,y,4,1,'#6a4f2a');rect(x+1,y-1,2,1,'#c9a050');break // cogs and pins
   }
 }
-// Weather drifts over the northern lands.
+// Weather drifts over the northern lands, and alabaster petals drift across the Sunless Cradle.
 function drawWeather(){
   if(trip()||sanctuaryReturn)return
+  if(zone===9){
+    const X=p.x-W/2,Y=p.y-H*.54
+    for(let i=0;i<34;i++){
+      const fx=X+((i*149+time*(11+i%4))%W),fy=Y+((i*83+time*(16+i%3))%H+H)%H
+      disk(fx,fy,i%5?1.5:2,i%3?'#f4f0ffbb':'#ffe9b8aa')
+    }
+    return
+  }
   const band=bandOf(p.y);if(band===0)return
-  const kind=biomeBook[zone][band][2],X=p.x-W/2,Y=p.y-H*.54
+  const kind=biomeBook[tz()][band][2],X=p.x-W/2,Y=p.y-H*.54
   const flakes=band===2?40:18
   for(let i=0;i<flakes;i++){
     const fx=X+((i*173+time*(kind===2?22:9)*(1+i%3))%W),fy=Y+((i*97+time*(kind===2?38:-14)*(1+i%4))%H+H)%H
     if(kind===2)rect(fx,fy,2,2,'#ffffffaa')
     else if(kind===1||kind===9)rect(fx,fy,1,2,'#ffb06aaa')
     else if(kind===8||kind===7)rect(fx,fy,1,1,'#f4dcffcc')
-    else rect(fx,fy,1,1,biomeBook[zone][band][1]+'aa')
+    else rect(fx,fy,1,1,biomeBook[tz()][band][1]+'aa')
   }
 }
 // Runes follow the hero's expected strength in that land, so far places pay for the journey.
 function runeReward(a){
   const worth=levelCost(Math.round(expectedLevel(a)))
   const share=a.nightWarden?2.6:a.boss?(a.side?1.8:4.2):a.ward?.7:a.big?.13:.075
-  const base=a.nightWarden?560+zone*240:a.boss?850+zone*250:a.ward?180:a.big?75:40
-  return Math.max(base,worth*share)*(a.affix?2:1)
+  const base=a.nightWarden?560+lvl()*240:a.boss?850+lvl()*250:a.ward?180:a.big?75:40
+  return Math.max(base,worth*share)*(a.affix?2:1)*(a.farm?2.4:1)
 }

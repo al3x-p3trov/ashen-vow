@@ -43,8 +43,8 @@ function ritualMenu(){
   if(trip()||sanctuaryReturn||!steles.some(s=>D(p,s)<30))return
   const r=altarState(),bit=1<<zone
   if(!(r.read&bit)){r.read|=bit;save()}
-  dialog('Old altar · '+realms[zone][0],altarStatus(r)+'<p><i>'+altarVerses[zone][0]+'</i></p>'+
-    (r.solved&bit?'<p>'+altarVerses[zone][2]+'</p>':'<p>Verse copied to your journal.</p>'),
+  dialog('Old altar · '+realms[zone][0],altarStatus(r)+'<p><i>'+altarVerses[tz()][0]+'</i></p>'+
+    (r.solved&bit?'<p>'+altarVerses[tz()][2]+'</p>':'<p>Verse copied to your journal.</p>'),
     [['Offerings',altarOfferings],['Curses',altarBurdens],['Leave',play]])
 }
 function altarOfferings(){
@@ -89,9 +89,9 @@ function ritualTick(dt){
     if(!r.left){say(altarBoons[r.boon]+' faded');r.boon=0}
   }
   const bit=1<<zone
-  if(trip()||!(r.read&bit)||(r.solved&bit)||!altarVerses[zone][1](r))return
+  if(trip()||!(r.read&bit)||(r.solved&bit)||!altarVerses[tz()][1](r))return
   r.solved|=bit
-  const amount=180+120*zone
+  const amount=Math.round(180+120*lvl())
   p.runes+=amount;p.ore+=2
   chime(660);burst(p,'#ffec93');say('Verse answered · '+amount+' runes and 2 ore',3);save()
 }

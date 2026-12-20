@@ -36,12 +36,12 @@ function prepareSites(){
     for(let j=(s.y-h+24)>>2;j<(s.y+20)>>2;j++)for(let i=(s.x-w/2)>>2;i<(s.x+w/2)>>2;i++)if(i>=0&&j>=0&&i<N&&j<N)ground[i+j*N]=0
   }
 }
-const siteName=s=>s.kind==='cave'?errandStory(s.t)[0]:roadNames[zone][s.i]
+const siteName=s=>s.kind==='cave'?errandStory(s.t)[0]:roadNames[tz()][s.i]
 const siteOpen=s=>s.kind==='cave'?met(s.t)&&errandOpen(s.t):s.i>=5&&s.i<8?cleared(s.i-3):true
 // The first unfinished floor; folded story floors count as finished.
 function nextFloor(i){let d=0;while(d<depths(i)-1&&p.trails[trailKey(i,d)]?.won)d++;return d}
 // Story castles count folded floors once.
-function floorLabel(i,d){return i<2?(d-Math.floor((d+1)/3)+1)+'/'+(depths(i)*2/3):(d+1)+'/'+depths(i)}
+function floorLabel(i,d){return (d+1)+'/'+depths(i)}
 function siteAt(i){return worldSites.find(s=>s.i===i)}
 function siteInteraction(){
   if(trip()||sanctuaryReturn)return null
@@ -55,6 +55,7 @@ function siteInteraction(){
 // castle door, so no old save loses them.
 function missedRecordings(i){
   const out=[]
+  if(p.castles===2)return out
   for(let c=0;c<volumes(i);c++){
     const id=readingId(zone,i,c),played=[0,1,2].some(k=>p.trails[trailKey(i,c*3+k)]?.won)
     if(played&&!p.readings.includes(id))out.push(id)
@@ -76,7 +77,7 @@ function siteDoor(s){
     dialog(siteLook[s.kind][0],'<p>'+why+'</p>',[['Continue',play]]);return
   }
   const i=s.i,done=cleared(i),d=nextFloor(i)
-  const text=s.kind==='cave'?'“'+(done?errandStory(s.t)[3]:errandStory(s.t)[2])+'”':s.kind==='dock'?letters[zone][0]:i<2?(done?'The halls are quiet now.':'Floor '+floorLabel(i,d).replace('/',' of ')+'.'):done?testimonies[zone][i]||'Cleared.':i>=2&&i<8?'Hunt '+rival(i).name+'.':''
+  const text=s.kind==='cave'?'“'+(done?errandStory(s.t)[3]:errandStory(s.t)[2])+'”':s.kind==='dock'?letters[tz()][0]:i<2?(done?'The halls are quiet now.':'Floor '+floorLabel(i,d).replace('/',' of ')+'.'):done?testimonies[tz()][i]||'Cleared.':i>=2&&i<8?'Hunt '+rival(i).name+'.':''
   const opts=[[done?'Walk the halls again':'Go in',()=>enterSite(s,done?0:d)]]
   if(d>0&&!done)opts.push(['Start from the entrance',()=>enterSite(s,0)])
   dialog(siteName(s),'<p>'+text+'</p>',[...opts,['Leave',play]])
@@ -84,7 +85,7 @@ function siteDoor(s){
 function enterSite(s,d){p.returnSite={zone,x:s.x,y:s.y+40};goTrail(s.i,d)}
 // Story castles: the middle floor of each chapter is folded into the one before it.
 function foldFloors(){
-  const t=trip();if(!t||t.i>=2||!current().won)return
+  const t=trip();if(!t||t.i>=2||!current().won||p.castles===2)return
   if(t.d%3===0&&t.d+1<depths(t.i)-1){
     const k=trailKey(t.i,t.d+1)
     p.trails[k]??={...region(),items:[],marks:[],weave:1}
@@ -176,7 +177,7 @@ function walkInside(s){
   const d=cleared(s.i)?0:nextFloor(s.i)
   enterSite(s,d)
   if(missed.length)doorMessage('Left at the gate · '+missed.length+' recordings added to your journal.')
-  else if(s.kind==='dock')doorMessage(letters[zone][0])
+  else if(s.kind==='dock')doorMessage(letters[tz()][0])
   else if(s.kind==='cave')doorMessage(errandStory(s.t)[2])
   else if(isStory())doorMessage(chapter()[5])
 }
@@ -185,7 +186,7 @@ function walkForward(){
   if(finalDepth())return leaveTrail()
   const {i,d}=trip()
   // A replay follows the same sequence even if every floor has been cleared.
-  goTrail(i,d+(i<2&&d%3===0?2:1))
+  goTrail(i,d+1)
 }
 const northSteps=()=>({x:nodes[ringSite()].x,y:nodes[ringSite()].y-58})
 const southSteps=()=>({x:fires[0].x,y:fires[0].y+70})
@@ -197,6 +198,7 @@ function stairInteraction(){
   return null
 }
 function tickDoorways(x,y){
+  if(duelActive())return false
   if(sanctuaryReturn||mode!=='play'||p.lock||p.roll||typeof activeBoss==='function'&&activeBoss())return false
   if(trip()){
     if(y>.45&&D(p,southSteps())<13){leaveTrail();return true}

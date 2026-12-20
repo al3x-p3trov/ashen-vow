@@ -11,7 +11,7 @@ const letters=[
 const material=['Resin','Silk','Glass','Ember','Pearl','Bloom']
 const colors=['#ffc876','#e2e8ff','#7ffbff','#ff8662','#eaa3ff','#adfd8d']
 const finished=()=>p.regions.every(r=>r.won)
-const bells=()=>p.regions.filter((r,z)=>p.trails[z+'-8-2']?.won).length
+const bells=()=>Math.min(6,p.regions.filter((r,z)=>p.trails[z+'-8-2']?.won).length+(typeof beaconRung==='function'?beaconRung():0))
 const secretWon=()=>p.trails['5-9-0']?.won
 const isles=()=>trip()?.i===8||trip()?.i===9
 const crafted=i=>p?.made?.includes(i)
@@ -150,7 +150,7 @@ function openChest(a){
   p.chests=(p.chests||0)+1
   let bonus='';tone(880,.3,'sine',1350)
   if(a.prize<.42){p.ore+=3;bonus='3 ore'}
-  else if(a.prize<.89){let amount=95+zone*42;p.runes+=amount;bonus=amount+' runes'}
+  else if(a.prize<.89){let amount=Math.round(95+lvl()*42);p.runes+=amount;bonus=amount+' runes'}
   else{p.seeds++;bonus='Golden seed'}
   say('Lost cache · '+bonus+' + '+a.qty+' '+material[a.mat],2.7)
 }
@@ -202,14 +202,14 @@ const milestones=[
  ['Constellation','Claim the gold star chamber in every realm.',()=>p.regions.every(r=>r.relic)],
  ['Full measure','Reach ten flask charges and maximum potency.',()=>p.capacity===10&&p.potency===3],
  ['Witness','Read eight field notes.',()=>p.notes.length>=8],
- ['Archivist','Read all 24 notes. Check the corners of each realm.',()=>p.notes.length===24],
+ ['Archivist','Read the first four notes in every crown realm.',()=>p.notes.filter(id=>id<24).length===24],
  ['Undertaker','Defeat an exile at a skull on the map.',()=>p.regions.some(r=>r.exile)],
  ['Six shadows','Defeat all six overworld exiles.',()=>p.regions.every(r=>r.exile)],
  ['The seventh seat','Take six black seals to the hidden west of Nightspire.',()=>p.star],
  ['Trophy room','Earn all eight charms from optional hunts.',()=>p.trophies.filter(i=>i<8).length===8],
  ['No stone unturned','Open the northwest passage in every realm.',()=>p.regions.every(r=>r.open)],
  ['The forgotten song','Recover all three instruments in your journal.',()=>p.echoes.length===3],
- ...realms.map(([n,b],i)=>['Crown of '+n,'Defeat '+b+'.',()=>p.regions[i].won]),
+ ...realms.slice(0,crownRealms).map(([n,b],i)=>['Crown of '+n,'Defeat '+b+'.',()=>p.regions[i].won]),
  ...islands.map((n,i)=>[n,'Finish the island road in '+realms[i][0]+'.',()=>p.trails[i+'-8-2']?.won]),
  ['A finer quarry','Clear all 36 optional hunts. Check each realm’s Roads menu.',()=>Object.keys(p.trails).filter(k=>/^[0-5]-[2-7]-1$/.test(k)&&p.trails[k].won).length===36],
  ['Bellfounder','Craft the offering on workshop page four after finishing all islands.',()=>crafted(23)],
@@ -241,16 +241,16 @@ function achievements(page=0,missing=false){
     ...(after?[[missing?'All':'Unfinished',()=>achievements(0,!missing)]]:[]),['Back',pause]])
 }
 function islandEntry(back){
-  let r=roadNames[zone][8],opts=[]
+  let r=roadNames[tz()][8],opts=[]
   for(let d=0;d<3;d++)opts.push([(p.trails[trailKey(8,d)]?.won?'✓ ':'')+['Landing','Sanctuary','Belfry'][d],()=>markSite(8,back),d>0&&!p.trails[trailKey(8,d-1)]?.won])
-  dialog(r,'<p>'+letters[zone][0]+'</p><p>'+bells()+'/6 island bells · Rich material deposits</p>',[...opts,['Back',back]])
+  dialog(r,'<p>'+letters[tz()][0]+'</p><p>'+bells()+'/6 island bells · Rich material deposits</p>',[...opts,['Back',back]])
 }
 function islandRival(){
   const hidden=trip().i===9
-  return {name:hidden?'The Seventh Voice':isleLords[zone],trait:hidden?'Tempest':['Ruin','Hollow','Vengeful','Frost','Bloodbound','Tempest'][zone],
+  return {name:hidden?'The Seventh Voice':isleLords[tz()],trait:hidden?'Tempest':['Ruin','Hollow','Vengeful','Frost','Bloodbound','Tempest'][zone],
     form:hidden?5:(zone+3)%6,moves:hidden?['orbit','blink','rain','rush']:[
       ['rush','nova','fan','lance'],['rain','orbit','blink','fan'],['rush','sweep','lance','rush'],
-      ['blink','rain','lance','orbit'],['lance','nova','sweep','fan'],['orbit','fan','blink','nova']][zone]}
+      ['blink','rain','lance','orbit'],['lance','nova','sweep','fan'],['orbit','fan','blink','nova']][tz()]}
 }
 function seventhVoice(a,power){
   const n=6+a.phase*2

@@ -114,7 +114,7 @@ function liveAction(){
     const r=current(),mask=1<<e.kind
     if(r.tales&mask)return
     r.tales|=mask;delete r.tale
-    const prize=80+45*zone
+    const prize=Math.round(80+45*lvl())
     p.runes+=prize
     const mat=(zone+e.kind)%6
     p.stock[mat]+=2
@@ -199,7 +199,7 @@ function liveTick(dt){
     life.weather=kind
     if(kind)say(kind===1?'Fog · Shorter sight':'Rain · Fire weakened',1.8)
   }
-  if(r.tale||r.tales===15||p.y<480||nearby()>=0)return
+  if(r.encounter||r.tale||r.tales===15||p.y<480||nearby()>=0)return
   life.next-=step
   if(life.next>0)return
   life.next=4

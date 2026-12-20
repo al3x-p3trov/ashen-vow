@@ -62,10 +62,10 @@ function planRooms(){
 function buildExpedition(){
   planRooms()
   let R=seed(planSeed()+9221),style=floorPlan.style
-  let [tile,color,voidColor]=stone[zone]
+  let [tile,color,voidColor]=stone[tz()]
   const flavor=(trip().d+trip().i)%3
-  if(flavor===1)tile=['#4b3438','#2e4155','#424933','#4a3750','#4f3832','#303154'][zone]
-  if(flavor===2)tile=['#57473b','#345255','#2b463d','#3a4058','#454341','#482839'][zone]
+  if(flavor===1)tile=['#4b3438','#2e4155','#424933','#4a3750','#4f3832','#303154'][tz()]
+  if(flavor===2)tile=['#57473b','#345255','#2b463d','#3a4058','#454341','#482839'][tz()]
   accent=color;ground.fill(0)
   rect(0,0,size,size,voidColor)
   for(let j=0;j<3900;j++){
@@ -197,8 +197,10 @@ const sequences=[
 function planMission(){
   const {i,d}=trip(),map=floorPlan,R=seed(planSeed()+742)
   let order=sequences[(zone*5+i*2+Math.floor(d/3)*3)%sequences.length]
-  let type=isErrand()?(zone+i+d*3)%errands.length:order[d%3]
+  let type=isErrand()?(zone+i+d*3)%errands.length:order[isStory()&&d===1?2:d%3]
   let goal=errands[type][2]+(zone>=2?1:0)+(zone>=4?1:0)
+  // The Inner Keep is a shorter gauntlet straight to the keeper.
+  if(isStory()&&d===1)goal=Math.max(2,goal-1)
   if(type===11)goal+=goal%2
   if(zone===0&&d===0&&i===0)goal=4
   let count=goal+([3,5].includes(type)?3:0)
@@ -263,10 +265,9 @@ function missionTick(dt){
   const r=current(),m=floorPlan
   // Each chapter's recording lies on its first floor, which is never folded away.
   // It can still be picked up after the floor is cleared.
-  if(recordFloor()&&!p.readings.includes(currentReading())&&D(p,recordSite())<23){
-    let id=currentReading()
-    p.readings.push(id);save();tone(620,.45)
-    let [title,line]=recordedPage(id)
+  for(const s of unreadRecords())if(D(p,s)<23){
+    p.readings.push(s.id);save();tone(620,.45)
+    let [title,line]=recordedPage(s.id)
     say(title+' · Added to journal',2.5);doorMessage('“'+line+'”')
     return
   }
@@ -286,14 +287,27 @@ function missionTick(dt){
         if(m.vigil<2)continue
         m.holding=-1
       }
-      r.marks.push(id);p.runes+=24+zone*9
+      r.marks.push(id);p.runes+=Math.round(24+lvl()*9)
       burst(nodes[id],accent);tone(620,.46);say(trialObjective(),2.1);save()
     }
   }
   if(!missionLocked()&&!hasBoss()&&D(p,nodes[m.arena])<42)finishTrial()
 }
-const recordFloor=()=>isStory()&&trip().d%3===0
+const recordFloor=()=>isStory()&&trip().d===0
 function currentReading(){return readingId(zone,trip().i,chapterNo())}
+// Golden lecterns along the archive's side gallery, one per chapter of this road.
+function recordSites(){
+  if(!recordFloor()||!floorPlan)return []
+  const n=volumes(trip().i)
+  const home=nodes[floorPlan.leaf]
+  return Array.from({length:n},(_,c)=>{
+    let at=offsetAt(floorPlan.leaf,(c-(n-1)/2)*24,-45)
+    // A lectern against a wall slides toward the middle of the room.
+    for(let k=1;k<=6&&!free(at.x,at.y);k++)at={x:at.x+(home.x-at.x)*.2,y:at.y+(home.y-at.y)*.2}
+    return {...at,id:readingId(zone,trip().i,c)}
+  })
+}
+const unreadRecords=()=>recordSites().filter(s=>!p.readings.includes(s.id))
 function offsetAt(id,dx,dy){return trip()?{x:nodes[id].x+dx,y:nodes[id].y+dy}:spot(nodes[id].x+dx,nodes[id].y+dy)}
 function recordSite(){return offsetAt(floorPlan.leaf,0,-45)}
 function spawnExpedition(spawn,R,types){
@@ -305,7 +319,7 @@ function spawnExpedition(spawn,R,types){
     if(zone===0&&i===0&&d===0)count=special?2:1+(R()<.4?1:0)
     for(let j=0;j<count;j++){
       const elite=special&&needsCaptain()&&!j
-      const type=elite?(R()<.42?'guard':households[zone][id%2]):types[Math.floor(R()*types.length)]
+      const type=elite?(R()<.42?'guard':households[tz()][id%2]):types[Math.floor(R()*types.length)]
       if(cleared)continue
       const loc=offsetAt(id,[0,62,-62,0][j],j===3?-62:0)
       spawn(id,type,loc.x,loc.y,elite)
@@ -325,9 +339,8 @@ function spawnExpedition(spawn,R,types){
   if(!r.items){
     r.items=m.sites.map((id,j)=>({...offsetAt(id,0,47),item:j%3===0?10:9}))
     // Each new weapon also has a fixed home. Later enemies may drop another copy.
-    if(isStory()&&d===3)r.items.push({...offsetAt(m.treasure,-34,0),item:32+zone*2+i})
-    if(isStory()&&d%3===2)r.items.push({...offsetAt(m.treasure,-34,0),item:dropForFloor(R)})
-    if(isErrand())r.items.push({...offsetAt(m.relic,32,0),item:32+zone*2+(i%2)})
+    if(isStory()&&d===1)r.items.push({...offsetAt(m.treasure,-34,0),item:32+tz()*2+i},{...offsetAt(m.treasure,34,0),item:dropForFloor(R)})
+    if(isErrand())r.items.push({...offsetAt(m.relic,32,0),item:32+tz()*2+(i%2)})
   }
   loot=r.items;finds=[]
 }
@@ -337,10 +350,9 @@ function dropForFloor(R){
 }
 function drawMission(){
   const r=current(),m=floorPlan
-  if(recordFloor()&&!p.readings.includes(currentReading())){
-    let {x,y}=recordSite()
-    glow(x,y,21,'#ffd68872');rect(x-6,y-8,11,15,'#feebbc')
-    for(let j=0;j<3;j++)rect(x-4,y-5+j*3,7,1,'#975449')
+  for(const {x,y} of unreadRecords()){
+    glow(x,y,21,'#ffd68872');rect(x-7,y+4,13,3,'#8a6a2e');rect(x-2,y-2,3,7,'#b48a3a')
+    rect(x-6,y-9,11,8,'#feebbc');for(let j=0;j<2;j++)rect(x-4,y-7+j*3,7,1,'#975449')
   }
   for(let [j,id] of m.sites.entries()){
     if(r.marks.includes(id)||r.marks.length>=m.goal||m.type===7&&!validMark(id))continue

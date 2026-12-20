@@ -4,15 +4,17 @@
 // threat), so old saves load as they were.
 const tierNames=['Outer wilds','Deep wilds','Heartland','Ring approach']
 const levelCost=L=>Math.round(65+40*L+1.6*L*L)
-const heroLevel=()=>p.v+p.e+p.s+p.m
+// Level counts points invested over a fixed start of 5, so the rune cost curve and
+// world scaling are the same for old four-stat heroes and new eight-stat heroes.
+const heroLevel=()=>5+spentLevels()
 
 function realmDepth(y){return Math.max(0,Math.min(1,(1700-y)/1250))}
 function realmTier(y){return Math.min(3,Math.floor(realmDepth(y)*4))}
 // The stat total a hero is expected to have when fighting here.
 function expectedLevel(a){
-  if(a.boss)return 12+zone*9
-  if(trip())return 8+zone*9+Math.min(6,(trip().d||0))
-  return 6+zone*9+realmDepth(a.hy)*7
+  if(a.boss)return Math.round(12+lvl()*9)
+  if(trip())return Math.round(8+lvl()*9)+Math.min(6,(trip().d||0))
+  return Math.round(6+lvl()*9)+realmDepth(a.hy)*7
 }
 function tuneFoe(a){
   if(a&&!a.dummy&&typeof rollSkin==='function')rollSkin(a)
@@ -65,12 +67,14 @@ function wildFoe(kind,x,y,i=-1){
 function spawnWilds(){
   ambushes=[]
   if(trip()||sanctuaryReturn)return
-  const R=seed(5309+zone*73+(p.seed||1)%991),fam=realmFamilies[zone]
+  const R=seed(5309+zone*73+(p.seed||1)%991),fam=realmFamilies[tz()]
   const spots=roadLines.map(line=>line[Math.floor(line.length*(.3+R()*.4))]).filter(s=>s&&s.y>470)
   const keep=[...fires,...nodes.slice(0,20)]
   for(const s of spots){
     if(keep.some(a=>D(a,s)<120))continue
     const roll=R()
+    // Leave the approach road below the first flame quiet: no ambush right out of the gate.
+    if(roll<.18&&D(s,fires[0])<240)continue
     if(roll<.18){ambushes.push({x:s.x,y:s.y,kind:fam[Math.floor(R()*2)],done:false});continue}
     if(roll>.82)continue
     const kind=fam[Math.min(fam.length-1,Math.floor(R()*R()*fam.length*1.6))]
@@ -99,7 +103,7 @@ function spawnWilds(){
 }
 function championRoll(a,R){
   a.wild=1
-  if(a.affix||a.boss||R()>(.045+zone*.01))return a
+  if(a.affix||a.boss||R()>(.045+lvl()*.01))return a
   a.affix=affixes[Math.floor(R()*affixes.length)]
   a.max=a.hp=Math.round(a.max*1.8);a.threat=(a.threat||1)*1.25
   return a
@@ -213,13 +217,13 @@ const partNames=['Ash fang','Bat membrane','Shell plate','Spore sac','Grave dust
 const rarities=[['Common','#cfd6dc'],['Uncommon','#6fe08a'],['Rare','#58b8ff'],['Legendary','#ffb347']]
 const realmPools=[[1,2,3,5,6,7,25],[2,3,5,6,7,8,26,27],[3,4,6,8,27,28,29],[4,6,7,8,28,29,30],[4,5,6,8,25,29,30],[4,6,7,8,27,28,29,30]]
 function prepareSpoils(){if(p){p.parts??=[0,0,0,0,0,0,0];p.marks??=0}}
-function gearChance(a){return a.ward?1:(a.affix?.45:a.nightWarden?.6:.035+(a.tier||0)*.012+zone*.004)*(hunted(6)?1.3:1)}
+function gearChance(a){return a.ward?1:Math.min(1,(a.affix?.45:a.nightWarden?.6:.035+(a.tier||0)*.012+lvl()*.004)*(hunted(6)?1.3:1)*discovery())}
 function rollRarity(a){
-  const r=Math.random()+(a.affix?.28:0)+(a.ward?.22:0)+(a.tier||0)*.045+zone*.03
+  const r=Math.random()+(a.affix?.28:0)+(a.ward?.22:0)+(a.tier||0)*.045+lvl()*.03
   return r>1.14?3:r>.93?2:r>.6?1:0
 }
 function rollItem(rar){
-  const pool=realmPools[zone]
+  const pool=realmPools[tz()]
   if(rar===0)return Math.random()<.6?9:10
   if(rar===1)return pool[Math.floor(Math.random()*pool.length)]
   const forged=[];for(let k=0;k<=Math.min(5,zone)*2+1;k++)forged.push(32+k)
@@ -310,10 +314,10 @@ const keepsakeCount=t=>(p?.keepsakes||[]).filter(id=>Math.floor(id/6)===t).lengt
 const hasGift=t=>keepsakeCount(t)>=6
 function keepsakeReward(t){
   p.keepsakes??=[]
-  const id=t*6+zone
+  const id=t*6+tz()
   if(p.keepsakes.includes(id))return ''
   p.keepsakes.push(id)
-  let text='<p><b style="color:'+travellers[t][1]+'">Keepsake · '+keepsakeNames[t][zone]+'</b> · '+travellerBoons[t]+' (stacks)</p>'
+  let text='<p><b style="color:'+travellers[t][1]+'">Keepsake · '+keepsakeNames[t][tz()]+'</b> · '+travellerBoons[t]+' (stacks)</p>'
   if(hasGift(t))text+='<p><b style="color:#ffd24a">'+travellers[t][0].split(' ')[0]+'\'s gift · '+travellerGifts[t][0]+'</b><br>'+travellerGifts[t][1]+'</p>'
   return text
 }

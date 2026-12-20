@@ -47,7 +47,7 @@ function launchSpring(s,mx,my){
       if(tx<28||tx>size-28||ty<28||ty>size-28)continue
       if(sealed()&&ty<408&&Math.abs(tx-900)<200)continue
       if(!free(tx,ty,8))continue
-      p.dir=ang;saddleLeap={x0:p.x,y0:p.y,x1:tx,y1:ty,t:0,dur:.44};springCool=.85
+      p.dir=ang;saddleLeap={x0:p.x,y0:p.y,x1:tx,y1:ty,t:0,dur:.44};springCool=.85;firstHint('spring','Spirit-Spring · Ride into it to vault across terrain')
       gallop=1;p.immune=Math.max(p.immune,.55)
       tone(392,.32,'sine',784);burst(p,'#9ef3ff');say('Spirit-spring · Wind leap',1.4)
       return true
@@ -112,6 +112,7 @@ function markSprings(mark){
   for(const s of spiritSprings())if(seen(s))mark(s,'#8eefff','༄',15)
 }
 function saddleToggle(){
+  if(duelActive()){say('Defeat the crimson phantom first');return}
   if(mode!=='play')return
   if(p.riding){p.riding=false;gallop=0;resetLeap();return}
   if(sanctuaryReturn||p.lock||p.roll||guarding())return
@@ -126,7 +127,7 @@ function rideSpeed(dt){
   if(!p.moving){gallop=0;return 0}
   gallop=Math.min(1,gallop+dt*1.35)
   const pace=p.lock?144:183+gallop*(crafted(7)?123:77)
-  return pace
+  return pace*(hasCharm(33)?1.14:1)
 }
 function hoofbeats(distance){
   if(!distance)return

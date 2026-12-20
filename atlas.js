@@ -6,9 +6,9 @@ let fogBits=null,fogOwner=null,fogDirty=false,fogClock=0,steles=[]
 
 const halfNames=['Southern','Northern']
 const steleHalf=(id,y)=>id===0?y>=1050:y<1050
-const scrapPrice=()=>300+zone*120
+const scrapPrice=()=>300+lvl()*120
 
-function atlasRegion(){return p&&!trip()&&!sanctuaryReturn?p.regions[zone]:null}
+function atlasRegion(){return p&&!trip()&&!sanctuaryReturn?realmRec(zone):null}
 function encodeFog(b){
   let s=''
   for(let i=0;i<b.length;i+=8){let v=0;for(let k=0;k<8;k++)if(b[i+k])v|=1<<k;s+=String.fromCharCode(v)}
@@ -70,7 +70,7 @@ function prepareAtlas(){
   placeSteles()
 }
 function placeSteles(){
-  const R=seed(6151+zone*97),taken=new Set([0,2,17,vault(),...fires.map(f=>f.i),...wards,...meetingRooms[zone],...secrets.map(s=>s.anchor)])
+  const R=seed(6151+zone*97),taken=new Set([0,2,17,vault(),...fires.map(f=>f.i),...wards,...meetingRooms[tz()],...secrets.map(s=>s.anchor)])
   for(const id of [0,1]){
     const pool=[...Array(10)].map((_,k)=>id===0?10+k:k).filter(k=>!taken.has(k))
     const k=pool[Math.floor(R()*pool.length)]
@@ -83,7 +83,7 @@ function tickAtlas(dt){
   if(!fogBits||!atlasRegion())return
   if((fogClock-=dt)>0)return
   fogClock=.15
-  uncover(p.x,p.y,p.riding?230:205)
+  uncover(p.x,p.y,(p.riding?230:205)*(hasCharm(35)?1.45:1))
 }
 
 function steleInteraction(){

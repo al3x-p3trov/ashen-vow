@@ -26,11 +26,11 @@ const travellers=[
   ]]
 ]
 const meetingRooms=[[16,8,3],[15,11,4],[18,6,9],[10,13,1],[19,5,8],[11,3,14]]
-const fellowId=(i,z=zone)=>z*3+i
+const fellowId=(i,z=zone)=>(realmTheme[z]??z)*3+i
 const met=i=>p.allies.includes(fellowId(i))
 const errandOpen=(i,z=zone)=>!z||!!p.trails[trackKey(10+i,1,z-1)]?.won
-const errandStory=(i,z=zone)=>travellers[i][2][z]
-const meeting=i=>offsetAt(meetingRooms[zone][i],i===0?45:i===1?-45:0,i===2?-46:0)
+const errandStory=(i,z=zone)=>travellers[i][2][realmTheme[z]??z]
+const meeting=i=>offsetAt(meetingRooms[tz()][i],i===0?45:i===1?-45:0,i===2?-46:0)
 function nearbyTraveller(){
   if(trip())return -1
   for(let i=0;i<3;i++)if(D(p,meeting(i))<39)return i
@@ -85,7 +85,7 @@ roadNames.forEach((names,z)=>names.push(...travellers.map(t=>t[2][z][0])))
 // Append-only IDs keep previously earned medals stable.
 const finishedHunts=z=>Array.from({length:6},(_,j)=>!!p.trails[trackKey(j+2,1,z)]?.won).every(Boolean)
 const chapterCount=chronicle.flat().reduce((n,row)=>n+row.length,0)
-const storyFloors=chapterCount*3
+const storyFloors=crownRealms*2*2
 milestones.push(
  ['First testimony','Clear any chapter of a story road.',()=>Object.keys(p.trails).some(k=>/^[0-5]-[01]-2$/.test(k)&&p.trails[k].won)],
  ['The long road','Complete every location on both story roads in every realm.',()=>storyCount()===storyFloors],
@@ -106,7 +106,7 @@ milestones.push(
  ['Caravan','Gather 3,000 crafting materials. Islands have rich deposits.',()=>p.gathered>=3000],
  ['Steel and spirit','Defeat 500 enemies as one character.',()=>p.defeated>=500],
  ['Weather the host','Defeat 3,000 enemies as one character.',()=>p.defeated>=3000],
- ...realms.map(([n],z)=>['Hunter of '+n,'Complete all six optional hunts in '+n+'. Each of the first three opens another.',()=>finishedHunts(z)]),
+ ...realms.slice(0,crownRealms).map(([n],z)=>['Hunter of '+n,'Complete all six optional hunts in '+n+'. Each of the first three opens another.',()=>finishedHunts(z)]),
  ['A second sunrise','Complete both story roads in Nightspire, including any chapters added since your first journey.',()=>[0,1].every(i=>progressOf(i,5)===depths(i,5))],
  ['Among the ruins','Open twelve lost caches. Check side rooms for brass boxes.',()=>p.chests>=12],
  ['Hidden wealth','Open a hundred lost caches across any roads or realms.',()=>p.chests>=100]

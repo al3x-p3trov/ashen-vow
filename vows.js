@@ -6,7 +6,10 @@ const affinities=[
   ['Frost','Cold-infused · Builds Frostbite and adds Mind scaling'],
   ['Blood','Blood-infused · Builds Hemorrhage bleed on hits'],
   ['Blight','Blight-infused · Builds Poison over sustained hits'],
-  ['Astral','Magic-infused · Scales primarily with Mind']
+  ['Astral','Magic-infused · Scales primarily with Mind'],
+  ['Keen','Dexterity focus · Faster recovery and sharper ripostes'],
+  ['Quality','Strength and Dexterity in equal measure'],
+  ['Sacred','Faith focus · +12% against the undead and night foes']
 ]
 
 // id 0 = Calling Art (class default); 1..8 = swappable Battle Vows.
@@ -64,6 +67,7 @@ function hasCharm(id){
 }
 
 function weaponAffinity(w=p.weapon){
+  if(isSomber(w))return 0
   return p?.affinities?.[w]||0
 }
 
@@ -72,12 +76,18 @@ function unlockedAffinities(){
   let list=[0,1,2]
   if(c>=1||p.regions[1]?.lit.length)list.push(3)
   if(c>=1||p.trophies?.length)list.push(4,5)
-  if(c>=2||p.m>=3)list.push(6)
+  if(c>=2||p.m>=3||stat('in')>=6)list.push(6)
+  if(c>=1||stat('dx')>=6)list.push(7)
+  if(c>=2)list.push(8)
+  if(c>=2||stat('fa')>=6)list.push(9)
   return list
 }
 
+// Somber (unique) weapons keep their own scaling and skill: no affinity or vow swaps.
+const somberWeapon=w=>isSomber(w)
 function cycleAffinity(w=p.weapon){
   prepareVows()
+  if(somberWeapon(w)){say('A unique weapon keeps its own nature',1.2);return}
   const list=unlockedAffinities(),cur=weaponAffinity(w)
   const next=list[(list.indexOf(cur)+1)%list.length]
   if(next===0)delete p.affinities[w]
@@ -85,11 +95,10 @@ function cycleAffinity(w=p.weapon){
   save()
 }
 
+// Compact grade badges for the stats a weapon actually uses, e.g. "Keen · DEX A".
 function scalingLabel(w=p.weapon){
-  const aff=weaponAffinity(w),magic=castWeapon(w)||aff===6
-  const strGrade=magic?'D':aff===1?(weapons[w][1]>=36?'S':'A'):weapons[w][1]>=38?'A':weapons[w][1]>=26?'B':'C'
-  const mindGrade=aff===6?'A':magic?'A':aff===3?'C':'-'
-  return affinities[aff][0]+' · Str '+strGrade+(mindGrade!=='-'?' / Mind '+mindGrade:'')
+  const g=scaleGrades(w)
+  return affinities[weaponAffinity(w)][0]+' · '+['s','dx','in','fa','ar'].filter(k=>g[k]).map(k=>statShort[k]+' '+g[k]).join(' · ')
 }
 
 function equipWeight(){
@@ -101,7 +110,7 @@ function equipWeight(){
 }
 
 function maxLoad(){
-  return Math.round(20+effective(p.e,16)*1.55)
+  return Math.round(Math.max(20+effective(p.e,16)*1.55,20+effective(p.e,18)*1.65))
 }
 
 function loadTier(){
@@ -135,6 +144,7 @@ function runBattleVow(){
   prepareVows()
   if(p.weaponArt)return runWeaponArt()
   if(!p.vow)return false
+  if(p.vow===nightVow)return castNightVow()
   const id=p.vow
   const targets=enemies.filter(a=>a.hp>0&&!inactive(a)&&D(a,p)<250&&sight(a,p)).sort((a,b)=>D(a,p)-D(b,p))
   const vowBoost=(p.armor===5?1.1:1)*((p.goldenVow||0)>0?1.18:1)
@@ -197,7 +207,7 @@ function runBattleVow(){
     burst(p,'#9beeff')
   }else if(id===8){
     // Golden Vow
-    p.goldenVow=22
+    p.goldenVow=22*healBoost()
     zones.push({x:p.x,y:p.y,r:72,t:.35,max:.35,friendly:true})
     chime(440)
   }
@@ -214,48 +224,55 @@ function vowsMenu(back=heroSheet,page=0){
   battleVows.forEach(([name,desc,req],id)=>{
     if(Math.floor(id/4)!==page)return
     const own=p.vows.includes(id),b=document.createElement('button')
-    b.textContent=own?(!p.weaponArt&&p.vow===id?'✦ ':'')+name:'Sealed · '+req+' crowns'
+    b.textContent=own?(!p.weaponArt&&p.vow===id?'✦ ':'')+name:'Sealed · '+req+(typeof req==='number'?' crowns':'')
     b.disabled=!own
     b.onclick=()=>{p.weaponArt=false;p.vow=id;save();vowsMenu(back,page)}
     $('trinkets').append(b)
   })
 }
 
-function armorMenu(back=heroSheet){
+function armorMenu(back=heroSheet,page=0){
   prepareVows()
-  const cur=vestments[p.armor||0]
+  const cur=vestments[p.armor||0],per=8,pages=Math.ceil(vestments.length/per)
+  page=Math.max(0,Math.min(pages-1,page))
+  // Owned suits first, so the first page is always useful.
+  const ids=vestments.map((_,i)=>i).sort((a,b)=>Number(p.armors.includes(b))-Number(p.armors.includes(a))||a-b)
   dialog('Vestments · '+equipWeight()+'/'+maxLoad()+' wt ('+loadName()+')',
     '<p><b>'+cur[0]+'</b> · '+Math.round(wornStat(2)*100)+'% guard · '+armorPoise()+' poise · '+cur[4]+'</p><div id="trinkets"></div>',[
     ['Pieces & jewels',()=>pieceMenu(()=>armorMenu(back))],
     ['Charms',()=>charmMenu(()=>armorMenu(back))],
-    ['Cloak dye ›',()=>{p.dye=(p.dye+1)%dyes.length;save();armorMenu(back)}],
-    ['Helm style ›',()=>{p.helm=((p.helm||0)+1)%3;save();armorMenu(back)}],
+    ['Cloak dye ›',()=>{p.dye=(p.dye+1)%dyes.length;save();armorMenu(back,page)}],
+    ['Helm style ›',()=>{p.helm=((p.helm||0)+1)%3;save();armorMenu(back,page)}],
+    ...(pages>1?[['‹',()=>armorMenu(back,(page+pages-1)%pages)],['Page '+(page+1)+'/'+pages+' ›',()=>armorMenu(back,(page+1)%pages)]]:[]),
     ['Back',back]])
-  vestments.forEach(([name,wt,mit,poise],id)=>{
-    const own=p.armors.includes(id),b=document.createElement('button')
+  for(const id of ids.slice(page*per,page*per+per)){
+    const [name,wt]=vestments[id],own=p.armors.includes(id),b=document.createElement('button')
     b.textContent=own?(p.armor===id?'✦ ':'')+name+' ('+wt+' wt)':'Locked vestment'
     b.disabled=!own
-    b.onclick=()=>{wearSuit(id);save();armorMenu(back)}
+    b.onclick=()=>{wearSuit(id);save();armorMenu(back,page)}
     $('trinkets').append(b)
-  })
+  }
 }
 
+// Original four-stat starting values (v,e,s,m) of each calling, for heroes made before
+// the eight attributes. Returned in statKeys order.
+const legacyCallings=[[3,1,1,0],[0,0,0,5],[1,3,1,0],[0,3,2,0],[1,0,4,0],[1,1,0,3],[2,0,2,1],[1,2,1,1]]
+function legacyBase(){
+  const [v,e,s,m]=p.role===undefined?[0,0,0,0]:legacyCallings[p.role]
+  return [v,m,e,s,0,0,0,0]
+}
 function baseCallingStats(){
-  if(p.role===undefined)return [0,0,0,0]
-  const [,,,,v,e,s,m]=callings[p.role]
-  return [v,e,s,m]
+  return Array.isArray(p.base)&&p.base.length===8?p.base:legacyBase()
 }
 
 function spentLevels(){
-  const [bv,be,bs,bm]=baseCallingStats()
-  return Math.max(0,(p.v-bv)+(p.e-be)+(p.s-bs)+(p.m-bm))
+  const base=baseCallingStats()
+  return Math.max(0,statKeys.reduce((n,k,i)=>n+stat(k)-base[i],0))
 }
 
 function refundedRunes(){
-  const [bv,be,bs,bm]=baseCallingStats()
-  const baseSum=bv+be+bs+bm,curSum=p.v+p.e+p.s+p.m
   let refund=0
-  for(let k=baseSum;k<curSum;k++)refund+=levelCost(k)
+  for(let k=5;k<5+spentLevels();k++)refund+=levelCost(k)
   return refund
 }
 
@@ -267,9 +284,9 @@ function rebirthMenu(back=heroSheet){
     '<p>'+(levels?levels+' levels invested · Weapons, forge ranks and charms stay intact.':'No extra levels invested yet.')+'</p>',[
     ['Rebirth · 1 Silver tear',()=>{
       if(p.tears<1||levels<1)return
-      const [bv,be,bs,bm]=baseCallingStats()
+      const base=baseCallingStats()
       p.tears--;p.runes+=refund
-      p.v=bv;p.e=be;p.s=bs;p.m=bm
+      statKeys.forEach((k,i)=>p[k]=base[i])
       p.hp=Math.min(p.hp,hp());p.sp=Math.min(p.sp,sp());p.mp=Math.min(p.mp,mp())
       chime(523);save()
       dialog('Reborn in ash','<p>+'+refund+' runes returned. Rest at a flame to shape your new build.</p>',[['Continue',back]])

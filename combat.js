@@ -26,18 +26,53 @@ const weapons=[
   ['Night lantern',31,65,1.35,.52,20,'Mind scaling · heavy seeks foes'],
   ['Dawn chorus',36,65,1.54,.50,22,'Heavy hits restore 8 focus']
 ]
-const gear=()=>weapons[p.weapon]
+const gear=()=>typeof phantomGear==='function'?phantomGear():weapons[p.weapon]
 function effective(n,knee){
   const over=Math.max(0,n-knee)
   return Math.min(n,knee)+over*knee/(2*knee+over)
 }
-const hp=()=>100+Math.round(13*effective(p.v,14))+(crafted(0)?25:0)+(hasCharm(0)?35:0)+(hunted(4)?40:0)+(typeof kitted==='function'&&kitted(0)?15:0)
-const sp=()=>100+Math.round(8*effective(p.e,10))+(crafted(1)?20:0)+(hasCharm(1)?25:0)+(hunted(5)?25:0)+(typeof kitted==='function'&&kitted(1)?15:0)
-const mp=()=>80+Math.round(8*effective(p.m,14))+(crafted(2)?25:0)+(hasCharm(2)?30:0)
-const cost=()=>levelCost(p.v+p.e+p.s+p.m)
+// ── Eight attributes. Old saves only have v/e/s/m; the new four default to 0. ──
+const statKeys=['v','m','e','s','dx','in','fa','ar']
+const statNames={v:'Vigor',m:'Mind',e:'Endurance',s:'Strength',dx:'Dexterity',in:'Intelligence',fa:'Faith',ar:'Arcane'}
+const statShort={v:'VIG',m:'MND',e:'END',s:'STR',dx:'DEX',in:'INT',fa:'FAI',ar:'ARC'}
+const stat=k=>p?.[k]||0
+// Arcane including short-lived boosts (never saved into the stat itself).
+const arcane=()=>stat('ar')+((p?.conch||0)>0?4:0)
+// Scaling grades per weapon id: Strength, Dexterity, Intelligence, Faith, Arcane.
+const gradeRate={S:.060,A:.050,B:.040,C:.030,D:.020,E:.012}
+const weaponScale=[
+  {s:'C',dx:'C'},{s:'C',dx:'B'},{s:'A'},{dx:'A',ar:'D'},{s:'C',fa:'B'},{s:'C',dx:'C',ar:'D'},{dx:'A'},{dx:'B',ar:'C'},
+  {dx:'A',in:'D'},{s:'S'},{in:'A'},{s:'B',fa:'C'},{s:'B',fa:'D'},{s:'C',dx:'C',fa:'D'},{s:'B',dx:'D'},{s:'C',dx:'C'},
+  {dx:'A',ar:'C'},{s:'S',in:'D'},{dx:'B',in:'C'},{fa:'B',in:'C'},{s:'B',dx:'D',ar:'D'},{s:'C',dx:'B'},{in:'A'},{fa:'A',s:'D'}]
+// Affinities replace a standard weapon's grades (index = affinity id).
+// Unique weapons (appended later with somber:true) use Somber stones and keep their own nature.
+const isSomber=w=>!!weaponScale[w]?.somber
+const affinityScale=[null,null,{s:'C',fa:'C'},{dx:'C',in:'C'},{dx:'C',ar:'B'},{s:'C',ar:'B'},{in:'A'},{dx:'A'},{s:'B',dx:'B'},{fa:'A'}]
+function scaleGrades(w=p.weapon){
+  const {somber,...base}=weaponScale[w]||{s:'C'},aff=typeof weaponAffinity==='function'?weaponAffinity(w):0
+  if(aff===1)return {s:base.s==='S'||base.s==='A'||base.s==='B'?'S':'A'}
+  return affinityScale[aff]||base
+}
+// Secondary effects of the new attributes.
+const castSpeed=()=>(1-Math.min(.22,stat('dx')*.0088))*(hasCharm(31)?.9:1)
+const riposteBonus=()=>1+Math.min(.45,stat('dx')*.015)
+const dismountAt=()=>(.22+Math.min(.16,stat('dx')*.0064))*(hasCharm(33)?1.3:1)
+const stanceBonus=()=>(1+Math.min(.40,stat('s')*.012))*(p.armor===14?1.15:1)
+const guardBonus=()=>1-Math.min(.15,stat('s')*.008)
+const guardDrain=()=>1-Math.min(.25,stat('e')*.006)
+const vialBoost=()=>1+stat('in')*.02
+const healBoost=()=>1+stat('fa')*.016
+const discovery=()=>(p.night?1.2:1)*(1+arcane()*.035)*(hasCharm(32)?1.18:1)*(p.armor===12?1.1:1)
+const statusBoost=()=>1+arcane()*.028
+const statusResist=()=>Math.max(.5,1-stat('v')*.015)
+const attuneSlots=()=>stat('m')>=20?5:stat('m')>=10?4:3
+const hp=()=>Math.round((100+Math.round(Math.max(13*effective(p.v,14),14*effective(p.v,18))))*(hasCharm(31)?.95:1))+(crafted(0)?25:0)+(hasCharm(0)?35:0)+(hunted(4)?40:0)+(typeof kitted==='function'&&kitted(0)?15:0)
+const sp=()=>100+Math.round(Math.max(8*effective(p.e,10),8*effective(p.e,14)))+(crafted(1)?20:0)+(hasCharm(1)?25:0)+(hunted(5)?25:0)+(typeof kitted==='function'&&kitted(1)?15:0)
+const mp=()=>80+Math.round(Math.max(8*effective(p.m,14),9*effective(p.m,16)))+(crafted(2)?25:0)+(hasCharm(2)?30:0)
+const cost=()=>levelCost(heroLevel())
 const crowns=()=>p.regions.filter(r=>r.won).length
 const maxForge=()=>p?.ng?10:Math.min(8,2+crowns()+(p.regions[0].won&&p.regions[2].won?1:0))
-const flaskPower=()=>secretWon()?100:42+p.potency*6+(hasCharm(8)?12:0)+(hunted(3)?8:0)
+const flaskPower=()=>secretWon()?100:42+(p.potency+(hasCharm(37)?1:0))*6+(hasCharm(8)?12:0)+(hunted(3)?8:0)
 const flaskLimit=()=>Math.min(10,6+crowns())
 const bow=id=>id===6||id===21
 const castWeapon=id=>id===10||id===22||id===19
@@ -45,8 +80,12 @@ function damage(w=p.weapon){
   const aff=weaponAffinity(w)
   const magic=castWeapon(w)||aff===6,primary=magic?p.m:p.s,secondary=magic?p.s:p.m
   const pRate=aff===1?.054:aff===6?.048:.042
-  let scale=1+pRate*effective(primary,22)+((magic||aff===3)?.011*effective(secondary,15):0)
-  scale*=1+(w===1?.10:.085)*(p.up[w]||0)
+  // The older Strength/Mind formula is kept as a floor so no existing build loses damage.
+  const legacy=1+pRate*effective(primary,22)+((magic||aff===3)?.011*effective(secondary,15):0)
+  const grades=scaleGrades(w)
+  const graded=1+Object.entries(grades).reduce((n,[k,g])=>n+(gradeRate[g]||0)*effective(stat(k),22),0)
+  let scale=Math.max(legacy,graded)
+  scale*=1+(isSomber(w)?.12:w===1?.10:.085)*(p.up[w]||0)
   if(aff===2)scale*=1.10
   if(p.coating===1&&(p.coatTime||0)>0)scale*=1.14
   if((p.goldenVow||0)>0)scale*=1.18
@@ -60,10 +99,16 @@ function damage(w=p.weapon){
   if(p.role===6&&p.hp<hp()/2)scale*=1.30
   if(p.role===2&&bow(w))scale*=1.22
   if(hasCharm(11)&&p.hp>=hp())scale*=1.2
+  scale*=storyDamage()
   return Math.round(weapons[w][1]*scale*buildBonus(w)*charmBuff("weapon"))
 }
+// Sorceries scale with Intelligence, incantations with Faith, tools with Arcane.
+// Half of Mind still counts, and old Mind-only builds keep most of their power.
+const faithSpells=new Set([2,6,7,8]),toolSpells=new Set([9,10,11])
+const spellSchool=(id=p.spell)=>faithSpells.has(id)?'fa':toolSpells.has(id)?'ar':'in'
+function spellStat(id=p.spell){const k=spellSchool(id);return Math.max((k==='ar'?arcane():stat(k))+stat('m')*.5,stat('m')*.85)}
 function spellPower(){
-  return charmBuff("spell")*(33+effective(p.m,24)*1.50)*(1+.036*(p.up[p.weapon]||0))*(crafted(4)?1.12:1)*(relic(3)?1.18:1)*(hasCharm(4)?1.18:1)*((p.goldenVow||0)>0?1.18:1)*((p.vialShroud||0)>0?1.18:1)
+  return storySpell()*charmBuff("spell")*(33+effective(spellStat(),24)*1.50)*(1+.036*(p.up[p.weapon]||0))*(crafted(4)?1.12:1)*(relic(3)?1.18:1)*(hasCharm(4)?1.18:1)*((p.goldenVow||0)>0?1.18:1)*((p.vialShroud||0)>0?1.18:1)
 }
 function aimRange(id){
   if(id==='cast')return 235
@@ -71,11 +116,11 @@ function aimRange(id){
   return bow(p.weapon)?gear()[2]:gear()[2]+30
 }
 function dropItem(a){
-  const draw=a.ward||Math.random()>.52
+  const draw=a.ward||Math.random()>1-Math.min(.9,.48*discovery())
   if(!draw)return Math.random()<.7?9:10
   // No high-tier weapons from opening enemies. Each region introduces its own drops.
-  let pool=[[1,2,3,5,6,7,25],[2,3,5,6,7,8,26,27],[3,4,6,8,27,28,29],[4,6,7,8,28,29,30],[4,5,6,8,25,29,30],[4,6,7,8,27,28,29,30]][zone]
-  if(zone>0&&Math.random()<.18)return 32+2*Math.floor(Math.random()*zone)+Math.floor(Math.random()*2)
+  let pool=[[1,2,3,5,6,7,25],[2,3,5,6,7,8,26,27],[3,4,6,8,27,28,29],[4,6,7,8,28,29,30],[4,5,6,8,25,29,30],[4,6,7,8,27,28,29,30]][tz()]
+  if(tz()>0&&Math.random()<.18)return 32+2*Math.floor(Math.random()*tz())+Math.floor(Math.random()*2)
   return pool[Math.floor(Math.random()*pool.length)]
 }
 const strikeWeapons=new Set([2,9,13,17,19,20])
@@ -97,7 +142,7 @@ function clearEnemyAttacks(a){
 }
 
 function stanceMax(a){
-  return a.boss?205+zone*36+(a.stanceBreaks||0)*45:a.ward?112+zone*14:a.big?82+zone*10:52+zone*6
+  return a.boss?205+lvl()*36+(a.stanceBreaks||0)*45:a.ward?112+lvl()*14:a.big?82+lvl()*10:52+lvl()*6
 }
 
 function addStance(a,pts){
@@ -119,7 +164,7 @@ function applyStatus(a,kind,build){
     a.bleed=(a.bleed||0)+build;a.statusWait=6
     if(a.bleed>=cap){
       a.bleed=0;a.bleedCount=(a.bleedCount||0)+1
-      const burstDmg=a.boss?Math.min(430+zone*95,Math.round(a.max*.075)):Math.round(a.max*.22)+42
+      const burstDmg=a.boss?Math.min(430+lvl()*95,Math.round(a.max*.075)):Math.round(a.max*.22)+42
       burst(a,'#ff2a4b');tone(132,.28,'sawtooth',64);say('Hemorrhage',1)
       hurt(a,burstDmg,true,true,0,true)
     }
@@ -130,7 +175,7 @@ function applyStatus(a,kind,build){
     if(a.frost>=cap){
       a.frost=0;a.frostCount=(a.frostCount||0)+1;a.brittle=12
       chill(a,a.boss?.42:1.45)
-      const burstDmg=a.boss?Math.min(340+zone*80,Math.round(a.max*.06)):Math.round(a.max*.18)+34
+      const burstDmg=a.boss?Math.min(340+lvl()*80,Math.round(a.max*.06)):Math.round(a.max*.18)+34
       burst(a,'#8cf6ff');tone(540,.25,'triangle',220);say('Frostbite · Armour weakened',1.2)
       hurt(a,burstDmg,true,true,0,true)
     }
@@ -168,7 +213,7 @@ function tickEnemyStatuses(a,dt){
 }
 
 function weaponStatus(a,w,heavy,charged){
-  const mult=charged?1.75:heavy?1.35:1
+  const mult=(charged?1.75:heavy?1.35:1)*statusBoost()
   const aff=typeof weaponAffinity==='function'?weaponAffinity(w):0
   if(aff===4||bleedWeapons.has(w))applyStatus(a,'bleed',(aff===4?34:24)*mult)
   if(aff===3||frostWeapons.has(w))applyStatus(a,'frost',(aff===3?36:26)*mult)
@@ -216,11 +261,12 @@ function strike(heavy,meta={}){
     if(a&&a.hp>0&&!inactive(a)&&D(p,a)<78){
       p.dir=angle(p,a);a.openRiposte=0;a.poise=0
       p.immune=Math.max(p.immune,.52);p.swing=.22;p.range=gear()[2]+14;p.half=.95
-      const critMult=([3,8,16,18].includes(w)?3.85:3.15)*((p.vialSpiked||0)>0?1.25:1)
+      const critMult=([3,8,16,18].includes(w)?3.85:3.15)*((p.vialSpiked||0)>0?1.25:1)*riposteBonus()*(weaponAffinity(w)===7?1.15:1)
       p.sp=Math.min(sp(),p.sp+18)
       zones.push({x:a.x,y:a.y,r:34,t:.26,max:.26,friendly:true})
       chime(330);tone(165,.28,'sawtooth',72);burst(a,'#ffe47a')
       say('Critical riposte',1.2)
+      if(hasCharm(36))p.hp=Math.min(hp(),p.hp+Math.round(hp()*.08))
       weaponStatus(a,w,true,true)
       hurt(a,power*critMult,true,true,0)
       return
@@ -232,7 +278,8 @@ function strike(heavy,meta={}){
   if(counter)mult*=(p.armor===5?1.52:1.38)*spiked
   if(rolling)mult*=1.28
   if(mounted)mult*=heavy?1.35:1.24
-  let stancePts=(strikeWeapons.has(w)?24:15)*(weaponAffinity(w)===1?1.15:1)*(charged?3.6:counter?3.4:heavy?2.25:rolling?1.45:1)*(mounted&&heavy?1.3:1)
+  if(counter&&hasCharm(34)){mult*=1.25;p.sp=Math.min(sp(),p.sp+10)}
+  let stancePts=(hasCharm(36)&&!heavy?1:0)+(strikeWeapons.has(w)?24:15)*(weaponAffinity(w)===1?1.15:1)*(charged?3.6:counter?3.4:heavy?2.25:rolling?1.45:1)*(mounted&&heavy?1.3:1)*(charged&&hasCharm(28)?1.18:1)
   if(rolling||counter){
     for(let k=0;k<(counter?4:3);k++)move(p,Math.cos(p.dir)*4,Math.sin(p.dir)*4)
   }
@@ -246,6 +293,7 @@ function strike(heavy,meta={}){
     if(w===18){volley(p.dir,charged?3:2,.17,power*(charged?1.25:1),250,0,'return');return}
     if(w===11)volley(p.dir,charged?14:10,Math.PI/(charged?7:5),power*(charged?.48:.38),195)
     if(w===12)zones.push({x:p.x+Math.cos(p.dir)*39,y:p.y+Math.sin(p.dir)*39,r:charged?62:47,t:.5,max:.5,friendly:true,burn:power*(charged?.82:.58)})
+    if(w>=24&&uniqueHeavy(w,power,charged))return
   }
   if(charged||counter||mounted&&heavy){
     zones.push({x:p.x+Math.cos(p.dir)*24,y:p.y+Math.sin(p.dir)*24,r:charged?52:40,t:.24,max:.24,friendly:true})
@@ -271,6 +319,9 @@ function strike(heavy,meta={}){
     if(w===16&&Math.cos(a.dir-angle(a,p))<-.4)bonus*=1.38
     if(w===17&&heavy&&a.frozen>0){bonus*=1.7;a.frozen=0}
     if(w===19&&heavy)chill(a,a.boss?.18:.61)
+    if(w>=24)bonus*=uniqueHit(a,w,heavy,charged)
+    // Sacred affinity: holy edge against the undead and anything that walks at night.
+    if(weaponAffinity(w)===9&&(a.kind==='bones'||a.nightWarden||p.night))bonus*=1.12
     weaponStatus(a,w,heavy,charged)
     hurt(a,power*mult*bonus,heavy||w===2||w===9,w===20||charged||counter,stancePts+extraStance)
     if(w===13&&a.hp<=0)p.sp=Math.min(sp(),p.sp+18)

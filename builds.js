@@ -96,7 +96,7 @@ function leafRoomArt(z){
   })
 }
 function examineLeafSite(a){
-  if(trip()||sanctuaryReturn||D(p,a)>34)return
+  if(trip()||sanctuaryReturn||zone>=crownRealms||D(p,a)>34)return
   const state=leafState(),z=zone,bit=1<<z,entry=hiddenLeaves[z],room=a.kind==='rooms'
   if(state[a.kind]&bit)return
   if(a.kind==='notes'){

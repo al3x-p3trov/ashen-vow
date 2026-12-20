@@ -105,8 +105,8 @@ function buildOverworld(){
     if(!links.includes(e)&&R()<(straight?.42:.16))links.push(e)
   }
   links.push([2,20])
-  wards=[[5,9],[0,14],[10,4],[5,19],[15,9],[0,4]][zone]
-  fires=[17,zone%2?7:12,2].map((i,j)=>({...nodes[i],i,name:['Wayfarer’s Flame','Hearth of Exiles','Last Vigil'][j]}))
+  wards=[[5,9],[0,14],[10,4],[5,19],[15,9],[0,4]][tz()]
+  fires=[17,zone===9?14:zone%2?7:12,2].map((i,j)=>({...nodes[i],i,name:['Wayfarer’s Flame','Hearth of Exiles','Last Vigil'][j]}))
 
   const cell=(x,y)=>(x>>2)+(y>>2)*N
   function disk(x,y,r,v=2){
@@ -208,9 +208,11 @@ function buildOverworld(){
   rect(0,0,size,size,voidColor)
   for(let i=0;i<9300;i++){
     const x=R()*size,y=R()*size,h=14+R()*46
-    if(zone===0||zone===2){pine(x,y,h,'#101623');pine(x,y-6,h*.82,voidColor)}
+    if(zone===0||zone===2||zone===7){pine(x,y,h,'#101623');pine(x,y-6,h*.82,voidColor)}
     else if(zone===1)rect(x,y,R()*22,1,'#6cc7dd20')
     else if(zone===3)poly('#7553a646',x,y,x+6,y-h,x+10,y-4)
+    else if(zone===6){rect(x,y,14+R()*10,2,'#ff7f441f');if(i%6===0)rect(x+2,y+2,6,1,'#9fc8c818')}
+    else if(zone===9){if(i%3===0)rect(x,y,i%9?1:2,i%9?1:2,i%6?'#d8d4ff55':'#fff3c888')}
     else{rect(x,y,18,8,'#100d1836');rect(x,y,17,1,'#ffb45715')}
   }
   paintLand(R,floor,color,big)
@@ -236,6 +238,11 @@ function buildOverworld(){
   prepareSecrets()
   if(typeof prepareSites==='function')prepareSites()
   if(typeof carvePasses==='function'){carvePasses();applyPasses()}
+  const walks=zone===0?[[69,964,145,32],[199,963,33,64],[224,802,35,110],[224,875,77,32]]:zone===1?[[575,1520,63,78]]:[]
+  for(const [x,y,w,h] of walks){
+    strip(x,y,w,h);rect(x,y,w,h,floor)
+    for(let i=2;i<w-9;i+=12)for(let j=2;j<h-7;j+=9)rect(x+i,y+j,10,7,color+'20')
+  }
   if(typeof prepareTraders==='function')prepareTraders()
   // Runes dropped in the old layout move to the nearest reachable ground.
   if(typeof drop!=='undefined'&&drop&&drop.zone===zone&&!drop.road&&!free(drop.x,drop.y,6))Object.assign(drop,nearFree(drop.x,drop.y))
@@ -288,7 +295,7 @@ function carveRiver(R,fine){
 }
 function paintRiver(){
   if(!riverMask)return
-  const [deep,glint]=[['#7a1d0c','#ff7b2e'],['#0d3a4c','#6fe6f2'],['#14302a','#7fc79a'],['#160f2a','#b48cff'],['#5a2a0a','#ffb347'],['#0a0612','#ff5f86']][zone]
+  const [deep,glint]=[['#7a1d0c','#ff7b2e'],['#0d3a4c','#6fe6f2'],['#14302a','#7fc79a'],['#160f2a','#b48cff'],['#5a2a0a','#ffb347'],['#0a0612','#ff5f86']][tz()]
   // Slivers between the bank and a road are unwalkable too. Let the water fill them.
   for(const q of riverPts){
     const w=q.w+20
@@ -354,9 +361,11 @@ function paintLand(R,tile,color,big){
         else{
           if(R()<.2)rect(x,y,4,4,R()<.5?'#00000014':'#fff7dd0e')
           if(R()<.03){
-            if(zone===2)poly('#7fae5a88',x,y+3,x+1,y-4,x+3,y+3)
+            if(zone===2||zone===7)poly(zone===7?'#5c9e7d88':'#7fae5a88',x,y+3,x+1,y-4,x+3,y+3)
             else if(zone===1)rect(x,y,3,1,'#9ff5ff40')
             else if(zone===3)poly('#d4a7ff55',x,y+2,x+2,y-3,x+4,y+2)
+            else if(zone===6)rect(x,y,2,2,R()<.4?'#9fc8c844':'#ff8f5a66')
+            else if(zone===9)rect(x,y,3,2,'#eae4ff44')
             else rect(x,y,2,2,color+'55')
           }
         }
@@ -366,7 +375,7 @@ function paintLand(R,tile,color,big){
 }
 
 function paintRoads(color){
-  const dirt=['#5d483c','#35535d','#4d4c35','#4a405f','#5c4e3b','#4c3648'][zone]
+  const dirt=['#5d483c','#35535d','#4d4c35','#4a405f','#5c4e3b','#4c3648'][tz()]
   ctx.save();ctx.lineCap='round';ctx.lineJoin='round'
   for(const [width,tone] of [[34,'#130f1888'],[26,dirt]]){
     ctx.strokeStyle=tone;ctx.lineWidth=width
@@ -421,6 +430,23 @@ function drawProp(o,color){
     case 5:
       poly('#18121f',x-r*.5,y+r*.4,x-r*.3,y-r*1.5,x,y-r*1.9,x+r*.3,y-r*1.5,x+r*.5,y+r*.4)
       rect(x-1,y-r*1.4,2,r*1.2,color+'aa');glow(x,y-r*1.5,r*.9,color+'44')
+      break
+    case 6:
+      poly('#1f1616',x-r,y+r*.4,x-r*.7,y-r*.6,x,y-r*.9,x+r*.7,y-r*.6,x+r,y+r*.4,x,y+r*.65)
+      if(large){disk(x,y-r*.2,r*.45,'#5c3d35');glow(x,y-r*.3,r*.8,'#ff7f4455')}
+      else rect(x-r*.4,y-r*.3,r*.8,2,'#a4cbcb55')
+      break
+    case 7:
+      if(large||v<.6)pineCrown(x,y+r*.35,Math.max(.45,r/24),v<.5?'#295240':'#1e453b')
+      else{poly('#435e4f',x-r*.4,y+r*.3,x-r*.2,y-r*1.1,x+r*.1,y-r*.4,x+r*.4,y-r*.9,x+r*.3,y+r*.3);glow(x,y-r*.7,r*.7,'#7fd6a033')}
+      break
+    case 8:
+      if(large)sundial(x,y,r*.85,'#ffe9a0')
+      else{rect(x-r*.6,y-r*1.3,r*1.2,r*1.6,'#2a2832');rect(x-r*.6,y-r*1.3,r*1.2,3,'#e6d09388');glow(x,y-r*.9,r*.7,'#ffe9a033')}
+      break
+    case 9:
+      poly('#1c192b',x-r*.45,y+r*.4,x-r*.25,y-r*1.4,x,y-r*1.8,x+r*.25,y-r*1.4,x+r*.45,y+r*.4)
+      rect(x-2,y-r*1.3,4,r*1.1,'#e6dfff99');glow(x,y-r*1.4,r*.95,'#f4f0ff44')
       break
   }
 }

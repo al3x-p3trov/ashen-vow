@@ -12,9 +12,9 @@ const kitted=i=>!!p?.kit?.includes(i)
 function commonDrop(a){
   if(trip()&&!a.boss&&Math.random()<.3)return
   prepareGoods()
-  const pool=goodsByKind[a.kind]||[0,2,4],chance=a.boss||a.ward?1:a.big?.6:.38
+  const pool=goodsByKind[a.kind]||[0,2,4],chance=Math.min(1,(a.boss||a.ward?1:a.big?.6:.38)*discovery()*(a.farm?1.25:1))
   if(Math.random()>chance)return
-  const n=a.boss?4+zone:a.ward||a.affix?2:1
+  const n=a.boss?4+Math.round(lvl()):a.ward||a.affix?2:1
   const got={}
   for(let k=0;k<n;k++){const g=pool[Math.floor(Math.random()*pool.length)];p.goods[g]++;got[g]=(got[g]||0)+1}
   return ' · '+Object.entries(got).map(([g,c])=>'+'+c+' '+goodNames[g]).join(' · ')

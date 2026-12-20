@@ -24,67 +24,83 @@ function worldMap(){
   if(!r)return map()
   const pin=r.pins.at(-1),active=ridingTarget()
   const instructions=active?'Riding to '+(p.routePin?'Beacon':realms[p.routeTo][0]):'Choose a realm to mark a riding trail.'
-  dialog('The six realms','<div id="kingdom" style="position:relative;width:100%;height:clamp(157px,49vh,290px)"><canvas id="kingdomArt" width="1160" height="510" style="width:100%;height:100%;image-rendering:auto"></canvas></div><p>'+instructions+'</p>',[
+  dialog('The continent','<div id="kingdom" style="position:relative;width:100%;height:clamp(157px,49vh,290px)"><canvas id="kingdomArt" width="1160" height="510" style="width:100%;height:100%;image-rendering:auto"></canvas></div><p>'+instructions+'</p>',[
     ['Resume',play],...(pin?[['Ride to beacon '+r.pins.length,()=>plotRide(zone,pin)]]:[]),
     ...(active?[['Clear trail',()=>{clearRide();save();worldMap()}]]:[]),['Back',map]])
   const m=$('kingdomArt').getContext('2d'),R=seed(1742)
   m.scale(2,2)
-  const centers=realms.map((_,z)=>{const a=realmCell(z);return {x:146+a.x*288,y:43+a.y*84}})
-  m.fillStyle='#13131d';m.fillRect(0,0,580,255)
-  // Scalloped contours and hand-inked landmarks. The overview intentionally
-  // shows only the highway network, never undiscovered sites or flame locations.
-  for(let z=0;z<6;z++){
-    const {x,y}=centers[z],c=realms[z][2]
+  // A 3×3 parchment continent. Island corners sit apart across dashed causeways.
+  const centers=realms.map((_,z)=>{const a=realmCell(z);return a&&{x:97+a.x*193,y:43+a.y*85}})
+  m.fillStyle='#101a24';m.fillRect(0,0,580,255)
+  for(let i=0;i<900;i++){m.fillStyle=R()<.5?'#5a8fb012':'#00000022';m.fillRect(R()*580,R()*255,R()*7,1)}
+  const isle=z=>z>=crownRealms
+  for(let z=0;z<9;z++){
+    const {x,y}=centers[z],c=realms[z][2],rx=isle(z)?70:90,ry=isle(z)?30:37
     for(let i=0;i<4;i++){
       m.beginPath()
       for(let j=0;j<90;j++){
         const a=j/90*2*Math.PI,t=1+R()*.08-i*.1
-        m.lineTo(x+Math.cos(a)*t*135,y+Math.sin(a)*t*39)
+        m.lineTo(x+Math.cos(a)*t*rx,y+Math.sin(a)*t*ry)
       }
-      m.closePath();m.strokeStyle=c+'55';m.fillStyle=c+'15';m.fill();m.stroke()
+      m.closePath();m.strokeStyle=c+(i?'55':'99');m.fillStyle=i?c+'15':'#2a2620';m.fill();m.stroke()
     }
-    for(let k=0;k<10;k++){
-      const tx=x+(k<5?1:-1)*(85+R()*34),ty=y+R()*26-13
+    const k=tz(z)
+    for(let n=0;n<8;n++){
+      const tx=x+(n<4?1:-1)*(rx*.55+R()*rx*.3),ty=y+R()*ry*.7-ry*.35
       m.beginPath()
-      if(z===1)m.arc(tx,ty,5,0,Math.PI)
-      else if(z===4)m.rect(tx-3,ty-6,6,9)
-      else if(z===5)m.arc(tx,ty,1+R()*2,0,2*Math.PI)
+      if(k===1)m.arc(tx,ty,4,0,Math.PI)
+      else if(k===4)m.rect(tx-3,ty-5,6,8)
+      else if(k===5)m.arc(tx,ty,1+R()*2,0,2*Math.PI)
       else{
-        const h=z===2?11:7
-        m.moveTo(tx-5,ty+3);m.lineTo(tx,ty-h);m.lineTo(tx+5,ty+3)
-        if(z===2){m.closePath();m.moveTo(tx,ty+3);m.lineTo(tx,ty+7)}
-        if(z===3){m.lineTo(tx,ty+7);m.closePath()}
+        const h=k===2?10:6
+        m.moveTo(tx-4,ty+3);m.lineTo(tx,ty-h);m.lineTo(tx+4,ty+3)
+        if(k===3){m.lineTo(tx,ty+6);m.closePath()}
       }
       m.strokeStyle=c+'c9';m.stroke()
     }
   }
-  for(let i=0;i<1800;i++){
-    m.fillStyle=R()<.5?'#fff5b419':'#00000028'
-    m.fillRect(R()*580,R()*255,R()*2,1)
+  for(let i=0;i<1400;i++){m.fillStyle=R()<.5?'#fff5b415':'#00000022';m.fillRect(R()*580,R()*255,R()*2,1)}
+  const padlock=(x,y,text)=>{
+    m.fillStyle='#1a1210';m.fillRect(x-6,y-4,12,10);m.strokeStyle='#e0b35c';m.lineWidth=1.3
+    m.strokeRect(x-5,y-3,10,8);m.beginPath();m.arc(x,y-4,3.5,Math.PI,0);m.stroke()
+    m.font='7px serif';m.textAlign='center';m.fillStyle='#e8c98a';m.fillText(text,x,y+14)
   }
-  const joins=new Set()
-  for(let z=0;z<6;z++)for(const {to} of realmEdges(z)){
-    if(z>to||joins.has(z*6+to))continue
-    joins.add(z*6+to)
-    let a=centers[z],b=centers[to],x=(a.x+b.x)/2,y=(a.y+b.y)/2
+  for(const link of realmLinks){
+    const a=centers[link.a],b=centers[link.b],x=(a.x+b.x)/2,y=(a.y+b.y)/2
+    const open=linkOpen(link,link.a),causeway=isle(link.b)
     m.beginPath();m.moveTo(a.x,a.y);m.bezierCurveTo(x+9,y-12,x-9,y+12,b.x,b.y)
+    m.setLineDash(causeway?[4,3]:[])
     m.strokeStyle='#22180e';m.lineWidth=4;m.stroke()
-    m.strokeStyle='#dca969';m.lineWidth=1.5;m.stroke()
-    m.save();m.translate(x,y);m.rotate(Math.PI/4);m.fillStyle='#ffdc8a';m.fillRect(-3,-3,6,6);m.restore()
+    m.strokeStyle=open?'#dca969':'#6a5640';m.lineWidth=1.5;m.stroke()
+    m.setLineDash([])
+    if(open){m.save();m.translate(x,y);m.rotate(Math.PI/4);m.fillStyle='#ffdc8a';m.fillRect(-3,-3,6,6);m.restore()}
+    else padlock(x,y,link.by===undefined?'3 crowns':realms[link.by][1])
   }
-  for(let z=0;z<6;z++){
+  // Hidden paths are inked only once walked.
+  for(const [a,b,,,bit] of secretCrossings)if((p.shortcuts||0)&bit){
+    const u=centers[a],v=centers[b],y=(u.y+v.y)/2+(a===0?30:18)
+    m.beginPath();m.moveTo(u.x,u.y+12);m.quadraticCurveTo((u.x+v.x)/2,y,v.x,v.y+12)
+    m.setLineDash([2,4]);m.strokeStyle='#b9e2ff';m.lineWidth=1.2;m.stroke();m.setLineDash([])
+  }
+  // Something answers the astrolabe far out on the western sea.
+  if((p.astrolabe||0)>=1){
+    const x=14,y=centers[0].y+18,g=.5+.5*Math.sin(Date.now()/400)
+    m.beginPath();m.arc(x,y,9,.6*Math.PI,1.4*Math.PI,true);m.arc(x+4,y,7,1.35*Math.PI,.65*Math.PI)
+    m.fillStyle='rgba(240,232,255,'+(.25+.3*g)+')';m.fill()
+    m.font='9px serif';m.textAlign='center';m.fillStyle='rgba(240,232,255,'+(.4+.4*g)+')';m.fillText('?',x+1,y+3)
+  }
+  for(let z=0;z<9;z++){
     const a=centers[z],b=document.createElement('button'),here=z===zone,c=realms[z][2]
-    b.textContent=(here?'● ':active&&p.routeTo===z?'➤ ':p.regions[z].won?'♛ ':'')+realms[z][0]
-    b.style.cssText='position:absolute;margin:0;transform:translate(-50%,-50%);left:'+a.x/5.8+'%;top:'+a.y/2.55+'%;width:27%;height:24%;min-height:38px;padding:0 2px;color:'+c+';border-color:'+c+';background:'+(here?'#492a1c':'#16121bf5')
+    b.textContent=(here?'● ':active&&p.routeTo===z?'➤ ':realmRecord(z).won?'♛ ':'')+realms[z][0]
+    b.style.cssText='position:absolute;margin:0;transform:translate(-50%,-50%);left:'+a.x/5.8+'%;top:'+a.y/2.55+'%;width:'+(isle(z)?22:26)+'%;height:22%;min-height:34px;padding:0 2px;font-size:clamp(10px,1.9vw,13px);color:'+c+';border-color:'+c+';background:'+(here?'#493a2bdd':'#17151dcc')
     b.setAttribute('aria-label',(here?'Local map of ':'Ride to ')+realms[z][0])
     b.onclick=here?map:()=>plotRide(z)
     $('kingdom').append(b)
   }
 }
 function onwardPasses(){
-  const end=realmCell(p.routeTo)
-  const distance=z=>Math.abs(end.x-realmCell(z).x)+Math.abs(end.y-realmCell(z).y)
-  return realmEdges(zone).filter(e=>distance(e.to)<distance(zone))
+  const path=realmPath(zone,p.routeTo)
+  return path&&path.length>1?realmEdges(zone).filter(e=>e.to===path[1]):[]
 }
 // Cardinal flood on an 8px lattice with a midpoint check, retrying on the
 // native 4px collision grid if a narrow gap is the only way through. Choose

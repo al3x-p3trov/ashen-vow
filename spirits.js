@@ -68,7 +68,7 @@ function isToolSpell(id=p.spell){return id>=9&&id<=11}
 
 function spellCost(id=p.spell){
   if(isToolSpell(id))return 0
-  const base=[20,32,35,24,28,26,25,30,34][id]||24
+  const base=[20,32,35,24,28,26,25,30,34,0,0,0,22,34,30,32,28,26][id]||24
   return Math.ceil(base*(p.role===1?.8:1)*((p.vialCerulean||0)>0?.5:1))
 }
 
@@ -104,7 +104,7 @@ function toggleAttuned(id){
   if(!p.owned[2].includes(id))return
   p.spell=id
   if(!p.attuned.includes(id)){
-    if(p.attuned.length>=3)p.attuned.shift()
+    if(p.attuned.length>=attuneSlots())p.attuned.shift()
     p.attuned.push(id)
   }
 }
@@ -168,7 +168,7 @@ function castAdvancedSpell(id,power){
   }
   if(id===7){
     // Dawn blessing
-    p.hp=Math.min(hp(),p.hp+Math.round(hp()*.28))
+    p.hp=Math.min(hp(),p.hp+Math.round(hp()*.28*healBoost()))
     p.playerRot=0
     zones.push({x:p.x,y:p.y,r:54,t:.35,max:.35,friendly:true})
     chime(523);burst(p,'#ffe98a')
@@ -189,11 +189,11 @@ function triggerWondrousVial(){
   p.vialReady=false
   for(let t of p.vialTears){
     if(t===0)p.vialBubble=1
-    if(t===1)p.vialStamina=18
-    if(t===2){p.mp=mp();p.vialCerulean=12}
-    if(t===3)p.vialRegen=12
-    if(t===4)p.vialSpiked=20
-    if(t===5)p.vialShroud=18
+    if(t===1)p.vialStamina=18*vialBoost()
+    if(t===2){p.mp=mp();p.vialCerulean=12*vialBoost()}
+    if(t===3)p.vialRegen=12*vialBoost()
+    if(t===4)p.vialSpiked=20*vialBoost()
+    if(t===5)p.vialShroud=18*vialBoost()
   }
   chime(587);burst(p,'#b6f8ff');say('Wondrous vial · '+p.vialTears.map(i=>crystalTears[i][0].split(' ')[0]).join(' + '),1.6)
   return true
@@ -241,7 +241,7 @@ function summonSpiritEcho(atDoor=false){
     if(p.mp<fCost){say('Need '+fCost+' focus to summon',.9);return true}
     p.mp-=fCost
   }
-  const rank=p.spiritRank||0,max=Math.round((style==='mimic'?hp()*2.4:baseHp)*(1+zone*.32+rank*.22))
+  const rank=p.spiritRank||0,max=Math.round((style==='mimic'?hp()*2.4:baseHp)*(1+lvl()*.32+rank*.22))
   allyUnit={
     id,name,style,x:p.x+22,y:p.y+10,dir:p.dir,hp:max,max,cd:.35,swing:0,flash:0,moving:false,
     taunt:style==='guard',weapon:style==='mimic'?p.weapon:style==='archer'?6:style==='mage'?10:style==='knight'?4:0
@@ -312,7 +312,7 @@ function updateSpirits(dt){
 
   if(allyUnit.cd<=0&&dist<(ranged?215:58)&&sight(allyUnit,target)){
     const rank=p.spiritRank||0
-    const pwr=Math.round((allyUnit.style==='mimic'?damage()*.72:(22+zone*11)*(1+rank*.22)))
+    const pwr=Math.round((allyUnit.style==='mimic'?damage()*.72:(22+lvl()*11)*(1+rank*.22)))
     allyUnit.cd=allyUnit.style==='hound'?.78:ranged?1.25:1.05
     allyUnit.swing=.18
     if(ranged){
@@ -346,14 +346,16 @@ function drawSpirits(){
 
 function spiritsMenu(back=heroSheet){
   prepareSpirits()
-  const cur=spiritEchoes[p.spirit||0],rank=p.spiritRank||0,upCost=(rank+1)*2
+  // Ranks 1-5 temper with Pearl; 6-10 need Spirit-dew from the Twin-Bell Shrine.
+  const cur=spiritEchoes[p.spirit||0],rank=p.spiritRank||0,dewRank=rank>=5,upCost=dewRank?rank-4:(rank+1)*2,have=dewRank?(p.dew||0):p.stock[4],unit=dewRank?' Spirit-dew':' Pearl'
   dialog('Spirit echoes · +'+rank,
     '<p><b>'+cur[0]+'</b> · '+(cur[1]?cur[1]+' focus':'25% HP')+' · '+cur[4]+'</p>'+
-    '<p>Summon at boss rings using the center prompt. Upgrade with Pearl & Bloom ('+p.stock[4]+'/'+upCost+' Pearl).</p><div id="trinkets"></div>',[
-    [rank>=5?'Max spirit rank':'Attune +1 · '+upCost+' Pearl + '+(rank+1)*220+' ◆',()=>{
-      if(rank>=5||p.stock[4]<upCost||p.runes<(rank+1)*220)return
-      p.stock[4]-=upCost;p.runes-=(rank+1)*220;p.spiritRank=rank+1;chime(494);save();spiritsMenu(back)
-    },rank>=5||p.stock[4]<upCost||p.runes<(rank+1)*220],
+    '<p>Summon at boss rings using the center prompt. Upgrade with '+unit.trim()+' ('+have+'/'+upCost+').</p><div id="trinkets"></div>',[
+    [rank>=10?'Max spirit rank':'Attune +'+(rank+1)+' · '+upCost+unit+' + '+(rank+1)*220+' ◆',()=>{
+      if(rank>=10||have<upCost||p.runes<(rank+1)*220)return
+      if(dewRank)p.dew-=upCost;else p.stock[4]-=upCost
+      p.runes-=(rank+1)*220;p.spiritRank=rank+1;chime(494);save();spiritsMenu(back)
+    },rank>=10||have<upCost||p.runes<(rank+1)*220],
     ['Remembrances',()=>remembrancesMenu(()=>spiritsMenu(back))],
     ['Back',back]])
   spiritEchoes.forEach(([name,fc],id)=>{

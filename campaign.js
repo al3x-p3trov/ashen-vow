@@ -1,3 +1,9 @@
+// Eight-stat starting spread per calling (index = calling id).
+const callingStats=[
+  {v:4,m:1,e:4,s:4,dx:2,in:0,fa:1,ar:0},{v:1,m:4,e:1,s:0,dx:2,in:6,fa:0,ar:1},
+  {v:2,m:2,e:3,s:2,dx:5,in:0,fa:0,ar:2},{v:2,m:1,e:3,s:1,dx:6,in:0,fa:0,ar:2},
+  {v:3,m:1,e:2,s:4,dx:2,in:0,fa:0,ar:4},{v:2,m:3,e:1,s:1,dx:2,in:4,fa:2,ar:0},
+  {v:3,m:2,e:2,s:3,dx:1,in:0,fa:5,ar:0},{v:2,m:2,e:2,s:2,dx:2,in:1,fa:1,ar:4}]
 // Class, appearance and gift are locked only when the player starts the journey.
 const callings=[
 ['Vanguard',0,1,0,3,1,1,0,'Blocking costs 35% less stamina.'],
@@ -101,11 +107,11 @@ function portrait(){
   }
 }
 function chooseRole(){
-  let [n,w,b,s,v,e,a,m,perk]=callings[draft.role]
+  let [n,w,b,s,,,,,perk]=callings[draft.role],cs=callingStats[draft.role]
   dialog('Choose class · '+n,creationStep(1)+'<div id="classes"></div>'+
     '<div class="classPreview"><canvas id="portrait" width="116" height="96"></canvas><div>'+
     '<p class="kit">'+weapons[w][0]+'　·　'+shields[b]+'　·　'+spells[s]+'</p>'+
-    '<p>Vigor +'+v+'　Endurance +'+e+'　Strength +'+a+'　Mind +'+m+'</p><p>'+perk+
+    '<div class="statGrid">'+statKeys.map(k=>'<span>'+statShort[k]+' <b>'+cs[k]+'</b></span>').join('')+'</div><p>'+perk+
     ' <b>'+arts[draft.role][0]+'</b> · '+arts[draft.role][1]+'</p></div></div>',[['Back',appearance],['Choose keepsake',keepsake]])
   callings.forEach(([name],i)=>{
     let b=document.createElement('button');b.textContent=name;b.classList.toggle('selected',draft.role===i)
@@ -130,36 +136,43 @@ function beginHero(){
     p=character();p.difficulty=draft.difficulty||'normal';drop=null
   }
   prepareHero();prepareCampaign()
-  let [n,w,b,s,v,e,a,m]=callings[draft.role]
+  let [n,w,b,s]=callings[draft.role]
   Object.assign(p,{role:draft.role,dye:draft.dye,helm:draft.helm,name:draft.name.trim()||'Exile',weapon:w,shield:b,spell:s})
-  p.v+=v;p.e+=e;p.s+=a;p.m+=m
+  const start=callingStats[draft.role],before=draft.legacy?p.base:statKeys.map(()=>0)
+  for(const k of statKeys)p[k]=(p[k]||0)+start[k]
+  p.base=statKeys.map((k,i)=>(before[i]||0)+start[k])
   ;[w,b,s].forEach((k,i)=>{if(!p.owned[i].includes(k))p.owned[i].push(k)})
   if(draft.gift===0)p.seeds+=2
-  if(draft.gift===1)p.ore+=5
+  if(draft.gift===1){p.ore+=5;p.stones[0]+=8;p.stones[1]+=2}
   if(draft.gift===2)p.runes+=250
   if(draft.gift===3){if(p.capacity<10){p.capacity++;p.flasks++}else p.seeds+=5}
   if(draft.legacy){p.pending=null;save();play();say(n+' · '+callings[p.role][8],3)}
   else enter(0)
   draft=null
 }
-function heroSheet(){
+let heroTab=0
+function heroSheet(tab=heroTab){
   if(p.role===undefined)return createHero(true)
-  prepareVows();prepareSpirits()
+  prepareVows();prepareSpirits();heroTab=tab
   const equipped=p.charms.length?p.charms.map(i=>trophyNames[i]).join(', '):'No charms'
   const vowTitle=activeSkillName()
-  dialog(callings[p.role][0],'<p id="identity"></p><p>Vigor '+p.v+'　Endurance '+p.e+'　Strength '+p.s+'　Mind '+p.m+'</p>'+
+  dialog(callings[p.role][0],'<p id="identity"></p><div class="statGrid">'+statKeys.map(k=>'<span>'+statShort[k]+' <b>'+stat(k)+'</b></span>').join('')+'</div>'+
     '<p><b>'+vowTitle+'</b> · '+vestments[p.armor||0][0]+' ('+loadName()+') · '+spiritEchoes[p.spirit||0][0]+'</p>'+
     '<p>'+gear()[0]+' +'+p.up[p.weapon]+' ('+affinities[weaponAffinity()][0]+') · '+damage()+' dmg · '+equipped+'</p>'+
     '<p>'+duration(p.seconds)+' played · '+p.defeated+' foes · '+p.deaths+' deaths</p>',
-    [['Charms ('+p.charms.length+'/'+charmSlots()+')',()=>charms()],['Vows',()=>vowsMenu()],['Vestments',()=>armorMenu()],['Spirits & Crowns',()=>spiritsMenu()],['Rebirth',()=>rebirthMenu()],['Records',records],['Titles',titleMenu],['Back',pause]])
-  $('identity').textContent=p.name+' · Slot '+activeSlot+' · Level '+(1+p.v+p.e+p.s+p.m)+heroHonor()
+    [...[[['Records',records],['Titles',titleMenu]],
+      [['Charms ('+p.charms.length+'/'+charmSlots()+')',()=>charms()]],
+      [['Vows',()=>vowsMenu()],['Vestments',()=>armorMenu()]],
+      [['Spirits & Crowns',()=>spiritsMenu()],['Rebirth',()=>rebirthMenu()]]][tab],['Back',()=>{heroTab=0;pause()}]])
+  tabStrip(['Overview','Charms','Vows & Art','Spirits & Rebirth'],tab,heroSheet)
+  $('identity').textContent=p.name+' · Slot '+activeSlot+' · Level '+(1+heroLevel())+heroHonor()
 }
 function records(){
   let count=Object.values(p.trails).filter(r=>r.won).length
   dialog('Journey record','<p>'+duration(p.seconds)+' of play · World '+p.seed.toString(16).toUpperCase()+'</p>'+
     '<p>'+crowns()+'/6 crowns · '+storyCount()+'/'+storyFloors+' story locations</p>'+
     '<p>'+(count-storyCount())+' optional locations · '+p.allies.length+'/18 meetings</p>'+
-    '<p>'+p.notes.length+'/24 field notes · '+p.readings.length+'/'+chapterCount+' recordings</p>'+
+    '<p>'+p.notes.length+'/'+chapters.length+' field notes · '+p.readings.length+'/'+chapterCount+' recordings</p>'+
     '<p>'+p.owned[0].length+'/'+weapons.length+' weapons · '+p.trophies.length+'/'+trophyNames.length+' charms · '+p.chests+' caches</p>',
     [['Achievements',()=>achievements()],['Back',heroSheet]])
 }
@@ -199,11 +212,11 @@ const testimonies=[
  ['The pupil turns a mirror to the wall. He has aged fifty years since his last sunrise.','She did not die in the fire. The king put the whole world to sleep to keep her from leaving.'],
  ['The smith points to a hairline crack in the sky. “That is where I drove the first nail.”','Every hand on every dial moves at once. In the distance the executioner screams.'],
  ['The keeper has no eyes. Still, she turns to face the east. “You brought the morning with you.”','In the lens you see a cottage, a child and a door left open. It is time to wake the king.']]
-const trailKey=(i,d)=>zone+'-'+i+'-'+d,depths=(i,z=zone)=>i===9?1:i<2?volumes(i,z)*3:i===8?3:2
+const trailKey=(i,d)=>zone+'-'+i+'-'+d,depths=(i,z=zone)=>i===9?1:i<2?2:i===8?3:2
 const trip=()=>p?.trip
 function sameDrop(){return drop&&drop.zone===zone&&(drop.road||'')===(trip()?trailKey(trip().i,trip().d):'')}
-const cleared=i=>!!p.trails[trailKey(i,depths(i)-1)]?.won||i<2&&p.honours?.includes(zone*2+i)
-const storyReady=()=>cleared(0)&&cleared(1)
+const cleared=i=>!!p.trails[trailKey(i,depths(i)-1)]?.won||i<2&&p.honours?.includes(tz()*2+i)
+const storyReady=()=>!trip()&&zone>=crownRealms||cleared(0)&&cleared(1)
 const pathSeed=()=>trip()?p.seed+zone*12823+trip().i*719+trip().d*2377:0
 const trailTitle=()=>bookTitle()+' · '+(typeof floorLabel==='function'?floorLabel(trip().i,trip().d):(trip().d+1)+'/'+depths(trip().i))
 const finalDepth=()=>trip().d===depths(trip().i)-1
@@ -211,22 +224,22 @@ function routeBoard(back=pause,tab=0){
   if(trip())return trailMenu()
   let opts=[]
   for(let i=tab?2:0;i<(tab?8:2);i++){
-    let locked=i>=5&&!cleared(i-3),r=roadNames[zone][i]
+    let locked=i>=5&&!cleared(i-3),r=roadNames[tz()][i]
     let progress=0
     while(progress<depths(i)&&p.trails[trailKey(i,progress)]?.won)progress++
     opts.push([(locked?'◇ ':cleared(i)?'✓ ':'')+r+' '+progress+'/'+depths(i),()=>routeDetail(i,back,tab)])
   }
-  dialog(realms[zone][0]+' · '+(tab?'Hunts':'Story roads'),'<p>'+(tab?'Defeat the first three rivals to open their paired strongholds.':'Complete both roads and defeat the two overworld wardens to open the northern arena.')+'</p>',[...opts,['Travellers',()=>companions(()=>routeBoard(back,tab))],['Islands',()=>islandEntry(()=>routeBoard(back,tab))],[tab?'Story roads':'Optional hunts',()=>routeBoard(back,1-tab)],['Back',back]])
+  dialog(realms[zone][0]+' · '+(tab?'Hunts':'Story roads'),'<p>'+(tab?'Defeat the first three rivals to open their paired strongholds.':'Complete both roads and defeat the two overworld wardens to open the northern arena.')+'</p>',[...opts,['Travellers',()=>companions(()=>routeBoard(back,tab))],...([0,1,2].some(d=>p.trails[trailKey(8,d)])?[['Islands',()=>islandEntry(()=>routeBoard(back,tab))]]:[]),[tab?'Story roads':'Optional hunts',()=>routeBoard(back,1-tab)],['Back',back]])
 }
 function routeDetail(i,back,tab){
   if(i<2)return roadChapters(i,back,tab)
-  let lock=i>=5&&!cleared(i-3),text=lock?'Sealed until you clear '+roadNames[zone][i-3]+'.':tab?'Hunt '+rival(i).name+'. Earn a permanent charm and a cache of ore.':cleared(i)?testimonies[zone][i]:witnesses[zone][i]
+  let lock=i>=5&&!cleared(i-3),text=lock?'Sealed until you clear '+roadNames[tz()][i-3]+'.':tab?'Hunt '+rival(i).name+'. Earn a permanent charm and a cache of ore.':cleared(i)?testimonies[tz()][i]:witnesses[tz()][i]
   let opts=[]
   if(!lock)for(let d=0;d<depths(i);d++){
     let k=trailKey(i,d)
     opts.push([(p.trails[k]?.won?'✓ ':'')+'Depth '+(d+1),()=>markSite(i,()=>routeDetail(i,back,tab)),d>0&&!p.trails[trailKey(i,d-1)]?.won])
   }
-  dialog(roadNames[zone][i],'<p>'+text+'</p><p>Find the stronghold in the realm and go in. Each depth has its own checkpoint.</p>',[...opts,['Back',()=>routeBoard(back,tab)]])
+  dialog(roadNames[tz()][i],'<p>'+text+'</p><p>Find the stronghold in the realm and go in. Each depth has its own checkpoint.</p>',[...opts,['Back',()=>routeBoard(back,tab)]])
 }
 function goTrail(i,d){
   if(!trip()){p.returnFire=fire;p.returnMounted=!!p.riding}
@@ -310,27 +323,27 @@ function trialTick(dt=1/90){
   if(!trialLocked()&&!hasBoss()&&D(p,nodes[20])<38)finishTrial()
 }
 function finishTrial(){
-  let {i,d}=trip(),end=finalDepth(),prize=hasBoss()?600+zone*240:160+zone*65
+  let {i,d}=trip(),end=finalDepth(),prize=hasBoss()?600+lvl()*240:160+lvl()*65
   if(current().won)return
-  current().won=true;if(typeof foldFloors==='function')foldFloors();p.runes+=prize;p.ore+=hasBoss()?5:1;shots=[];zones=[];p.pending=null
-  let desc=end?testimonies[zone][i]:'The way down is open.'
+  current().won=true;if(typeof foldFloors==='function')foldFloors();p.runes+=prize;p.ore+=hasBoss()?5:1;cacheStones(hasBoss()?3:1);shots=[];zones=[];p.pending=null
+  let desc=end?testimonies[tz()][i]:'The way down is open.'
   if(isStory()&&!end){
-    const nd=nextFloor(i),next=chronicle[zone][i][Math.floor(nd/3)]
-    desc=hasBoss()?chapter()[3]+' fell. '+next[5]:'Continue to '+next[nd%3]+'. '+chapter()[5]
+    desc='Continue to '+storyFloorName(1)+'. '+chronicle[tz()][i].at(-1)[5]
   }
   if(i===9){
     desc='The seventh voice was your own. The sea returns every missing boat. Your flask now restores all focus and health.'
   }else if(i===8){
-    desc=letters[zone][d]+(end?' · Bells '+bells()+'/6':'')
-    p.stock[zone]+=6
+    desc=letters[tz()][d]+(end?' · Bells '+bells()+'/6':'')
+    p.stock[tz()]+=6
   }else if(isErrand()){
     desc=end?errandStory(i-10)[3]:errandStory(i-10)[2]
-    if(end){p.ore+=8;p.stock[zone]+=12;desc+=' · 8 ore, 12 '+material[zone]+'</p>'+keepsakeReward(i-10)+'<p>'}
+    if(end){p.ore+=8;p.stock[tz()]+=12;cacheStones(4);desc+=' · 8 ore, 4 stones, 12 '+material[tz()]+'</p>'+keepsakeReward(i-10)+'<p>'}
   }else if(end&&i>=2){
-    let id=(i+zone*3+p.seed)%8
+    let id=(i+tz()*3+p.seed)%8
     if(!p.trophies.includes(id)){p.trophies.push(id);desc='New charm · '+charmsList[id]}
     else {p.ore+=5;desc='Duplicate charm · +5 extra ore'}
   }
+  if(end)desc+=dungeonPrize(i)
   save()
   say('+'+prize+' runes · '+trialObjective(),3)
   doorMessage(desc)

@@ -4,7 +4,26 @@ const realms=[
 ['Thornwild','Briar Hound','#9ad973','#324539','#152c28','rush sweep rush nova'],
 ['Glass Catacombs','Mirror Oracle','#cc9dff','#3a324b','#231c38','orbit rain fan blink'],
 ['Iron Bastion','Gilded Executioner','#ffd378','#494132','#292433','lance rush nova sweep'],
-['Nightspire','King of the Eclipse','#ff607c','#43293a','#211627','blink orbit rush rain nova fan']]
+['Nightspire','King of the Eclipse','#ff607c','#43293a','#211627','blink orbit rush rain nova fan'],
+// Outer realms (append-only): three optional isles on the continent's corners and a hidden pocket world.
+['Cinder-Salt Isle','Foundry Warden','#ff8f5a','#4a3430','#26181a','nova lance sweep fan'],
+['Gloamroot Isle','Root-Crazed Sovereign','#7fd6a0','#24382f','#0f2420','rush orbit nova sweep'],
+['Far Lantern Isle','Lantern Surveyor','#ffe9a0','#3c3a44','#1c1c2c','lance rain blink orbit'],
+['The Sunless Cradle','Vesper’s Vessel','#f4f0ff','#2c2a38','#0c0a14','blink orbit rain nova fan rush']]
+// The six crown realms hold the campaign; outer realms borrow a theme (look and content tables)
+// from one of them and have their own difficulty tier between the crown realms.
+const crownRealms=6
+const realmTheme=[0,1,2,3,4,5,0,2,4,5]
+const realmTiers=[0,1,2,3,4,5,2.5,3.5,4.5,6]
+const tz=(z=zone)=>realmTheme[z]??z
+const lvl=(z=zone)=>realmTiers[z]??z
+// A value from a per-realm list, interpolated by difficulty tier (outer realms fall between).
+function byTier(list,t=lvl()){
+  const top=list.length-1
+  if(t>=top)return list[top]*(1+(t-top)*.3)
+  const i=Math.floor(t),f=t-i
+  return list[i]+(list[i+1]-list[i])*f
+}
 let zone=0,terrain,nodes,links,fires,accent,wards
 const size=1800,N=450,ground=new Uint8Array(N*N)
 function walk(x,y){return x>=0&&y>=0&&x<size&&y<size&&ground[(x>>2)+N*(y>>2)]}
@@ -47,7 +66,7 @@ return true
 function build(){
   // Drawing directly into one persistent surface avoids two 1800² canvases and a copy on iOS.
   if(typeof passState!=='undefined')passState=''
-  if(typeof recall==='function'&&recall())return
+  if(typeof recall==='function'&&recall()){if(typeof applyPasses==='function')applyPasses();return}
   if(!terrain){terrain=document.createElement('canvas');terrain.width=terrain.height=size}
   if(typeof freshCanvas==='function')freshCanvas()
   spotCache.clear()
@@ -66,8 +85,8 @@ color=['#e8b060','#84daed','#e195b9','#cbb5ff'][trialType()]
 floor=['#4a3934','#30414b','#433040','#393449'][trialType()]
 }
 if(isles()){
-  color=trip().i===9?'#ff8cca':['#ffaf5d','#59e2df','#b3db79','#e5adff','#efbd79','#b7c9ff'][zone]
-  floor=['#654236','#235055','#38523b','#523968','#4a3935','#303858'][zone]
+  color=trip().i===9?'#ff8cca':['#ffaf5d','#59e2df','#b3db79','#e5adff','#efbd79','#b7c9ff'][tz()]
+  floor=['#654236','#235055','#38523b','#523968','#4a3935','#303858'][tz()]
   voidColor='#0c2437'
 }
 accent=color;ground.fill(0);links=[];nodes=[]
@@ -84,7 +103,7 @@ links.push(edge);edge.forEach(x=>seen.add(x))
 }
 for(let e of edges)if(!links.includes(e)&&R()<.43)links.push(e)
 links.push([2,20])
-wards=[[5,9],[0,14],[10,4],[5,19],[15,9],[0,4]][zone]
+wards=[[5,9],[0,14],[10,4],[5,19],[15,9],[0,4]][tz()]
 fires=[17,zone%2?7:12,2].map((i,j)=>({...nodes[i],i,name:['Wayfarer’s Flame','Hearth of Exiles','Last Vigil'][j]}))
 rect(0,0,size,size,voidColor)
 for(let i=0;i<9300;i++){
@@ -152,6 +171,7 @@ rect(x-1,y-29,2,19,'#ffdb85');rect(x-5,y-24,10,2,'#ffe8ae')
 for(let i=0;i<14;i++){let t=(time*24+i*7)%28;rect(x+Math.sin(i*37+t*.2)*6,y-9-t,2,2,i%2?'#ff8b23':'#ffef9a')}
 }
 function knight(a,hero){
+  if(a.invader)return drawInvader(a)
 let costume=a.preview?draft:p,form=a.rival?.form??zone,b=a.boss,s=b?2.1:a.big?1.32:1
 if(hero&&!a.preview&&p.riding)mount(a)
 ctx.save();ctx.translate(Math.round(a.x),Math.round(a.y)-(hero&&!a.preview&&p.riding?saddleLift():0))
@@ -159,6 +179,7 @@ if(!hero||!p?.riding||a.preview)shadow(0,0,11*s)
 ctx.scale(Math.cos(a.dir)<0?-s:s,s)
 if(a.roll>0) {ctx.translate(0,-10);ctx.rotate(-Math.PI*2*a.roll/rollTime);ctx.translate(0,10)}
 if(!hero&&a.openRiposte>0){ctx.translate(0,3);ctx.rotate(.32)}
+if(!hero&&!a.preview&&duskSkin(a)){ctx.restore();return}
 if(!hero&&!a.preview&&drawCreature(a)){ctx.restore();return}
 if(a.side){
 let c=a.flash>0?'#ffffff':['#e59361','#62ccde','#90c579','#e392ff','#ffc447','#fa628d'][form]

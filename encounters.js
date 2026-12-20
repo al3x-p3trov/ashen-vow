@@ -35,32 +35,35 @@ const moveBook={
 const areaMoves=new Set(['rain','ember','chime','ebb','briar','cross','quake','mortar','crown'])
 const meleeMoves=new Set(['sweep','lance','nova','rush','cut','stab'])
 function localFoes(){
-  let pair=households[zone]
+  let pair=households[tz()]
   let base=['soldier','hound','archer','brute','lancer','mage','guard',...pair,...pair]
-  if(zone>0)base.push(...households[zone-1])
-  if(trip()&&trip().i>=2)base.push(...households[(zone+trip().i+1)%6])
+  if(tz()>0)base.push(...households[tz()-1])
+  if(trip()&&trip().i>=2)base.push(...households[(tz()+trip().i+1)%6])
   return base
 }
 function enemyHealth(kind,ward){
   const ng=typeof ngHealthMult==='function'?ngHealthMult():1
-  if(kind==='boss')return Math.round([3480,5680,8270,11000,15300,20700][zone]*ng)
+  if(kind==='boss')return Math.round(byTier([3480,5680,8270,11000,15300,20700])*ng)
   const n=ward?400:enemyBook[kind][0]
-  return Math.round(n*[1,1.64,2.4,3.2,4,4.85][zone]*ng)
+  return Math.round(n*byTier([1,1.64,2.4,3.2,4,4.85])*ng)
 }
 function floorScale(i,d){
-  return i>=2?1.26+d*.065:1+Math.min(1,d/12)*(.53-zone*.055)
+  // Story castles scale their two floors like the old first and last floors.
+  if(i<2&&typeof volumes==='function')d=d?volumes(i)*3-1:1
+  return i>=2?1.26+d*.065:1+Math.min(1,d/12)*(.53-lvl()*.055)
 }
 function rivalHealth(i,d){
   const ng=typeof ngHealthMult==='function'?ngHealthMult():1
   if(i===9)return Math.round(36500*ng)
-  if(i===8)return Math.round((6600+zone*3700)*ng)
-  if(i>=2)return Math.round(((i<5?3180:4760)+(i<5?2250:3200)*zone)*ng)
-  return Math.round(((1780+zone*2270)*(1+d*.055)+(i?205:0))*ng)
+  if(i===8)return Math.round((6600+lvl()*3700)*ng)
+  if(i>=2)return Math.round(((i<5?3180:4760)+(i<5?2250:3200)*lvl())*ng)
+  if(typeof volumes==='function')d=d?volumes(i)*3-1:1
+  return Math.round(((1780+lvl()*2270)*(1+d*.055)+(i?205:0))*ng)
 }
 function enemyPower(a){
-  const level=zone*6,ng=typeof ngDamageMult==='function'?ngDamageMult():1
+  const level=lvl()*6,ng=typeof ngDamageMult==='function'?ngDamageMult():1
   const factor=trip()?(trip().i>=2?1.09:1+trip().d*.008):1
-  let base=a.side?61+zone*14+a.phase*6:a.boss?47+zone*12+(a.phase-1)*7:
+  let base=a.side?61+lvl()*14+a.phase*6:a.boss?47+lvl()*12+(a.phase-1)*7:
     a.ward?33+level*1.52:a.big?28+level*1.27:a.kind==='hound'?15+level:19+level
   if(a.rival?.trait==='Ruin')base*=1.17
   if(a.nightWarden)base*=1.18
@@ -147,9 +150,10 @@ function nextStep(a){
   return best
 }
 function chooseMove(a,d){
+  if(a.hunter||a.deathBird||a.nightWarden)return duskMove(a)
   let moves=a.boss?rotation(a):enemyBook[a.kind][2].split(' ')
   let type=moves[a.step%moves.length]
-  if(a.ward&&a.step%3===2)type=['ember','chime','briar','cross','quake','spiral'][zone]
+  if(a.ward&&a.step%3===2)type=['ember','chime','briar','cross','quake','spiral'][tz()]
   if(a.boss&&d>145&&a.phase>=2&&moveBook[type][0]<145)type=a.step%2?'snipe':'fan'
   if(!a.boss&&d>150&&a.state==='chase'&&a.step%3===2&&['duelist','hound','eater','mantis'].includes(a.kind))type='rush'
   return journeyMove(a,type)
@@ -158,7 +162,7 @@ function windUp(a,type,power,r,h,delay){
   const prevFoe=activeFoe;activeFoe=a
   try{
   const aim=a.aimAt||p;delete a.aimAt;a.dir=angle(a,aim);a.state='wind';a.type=type;a.step++
-  let speed=(a.boss?(a.phase>1?.89:1):1)*(a.rival?.trait==='Frost'?.92:1)*(1-zone*.016)*(1-(a.tier||0)*.035)*(a.affix==='Frenzied'?.78:1)
+  let speed=(a.boss?(a.phase>1?.89:1):1)*(a.rival?.trait==='Frost'?.92:1)*(1-lvl()*.016)*(1-(a.tier||0)*.035)*(a.affix==='Frenzied'?.78:1)
   a.timer=a.wind=Math.max(.46,delay*speed)
   a.half=h;a.range=r
   if(type==='blink'){
@@ -231,6 +235,7 @@ function ai(a,dt,i){
   }
   if(a.dummy){if(a.frozen>0)a.frozen-=dt;return}
   if(wildBrain(a,dt)||liveBrain(a,dt))return
+  if(a.invader)return invaderBrain(a,dt)
   if(a.openRiposte>0||a.frozen>0){if(a.frozen>0)a.frozen-=dt;return}
   if(a.shroud>0)a.shroud-=dt
   a.timer-=dt
@@ -241,7 +246,7 @@ function ai(a,dt,i){
   }
   if(a.state==='recover'&&a.timer>0)return
   let leash=D(a,{x:a.hx,y:a.hy})
-  const detect=liveSight()*(a.state==='patrol'?159+zone*3+(a.tier||0)*14:265)*(a.state==='patrol'&&typeof inStealthBrush==='function'&&inStealthBrush()?.44:1)
+  const detect=liveSight()*(a.state==='patrol'?159+lvl()*3+(a.tier||0)*14:265)*(a.state==='patrol'&&typeof inStealthBrush==='function'&&inStealthBrush()?.44:1)
   let chase=a.boss||d<detect&&leash<320
   const allyNear=allyUnit&&allyUnit.hp>0&&D(a,allyUnit)<detect&&sight(a,allyUnit)
   if(!chase&&allyNear)chase=true
@@ -260,7 +265,7 @@ function ai(a,dt,i){
   if(!a.rooted&&D(a,target)>3){
     a.dir=chase?nextStep(a):angle(a,target);a.moving=true
     const pace=a.boss?(a.phase>1?95:77):enemyBook[a.kind][1]
-    let v=dt*(chase?pace*(1+.024*zone):leash>80?48:19)
+    let v=dt*(chase?pace*(1+.024*lvl()):leash>80?48:19)
     let x=a.x,y=a.y
     move(a,Math.cos(a.dir)*v,Math.sin(a.dir)*v)
     if(Math.hypot(a.x-x,a.y-y)<v*.25)move(a,-Math.sin(a.dir)*v,Math.cos(a.dir)*v)

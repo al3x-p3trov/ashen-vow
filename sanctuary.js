@@ -16,7 +16,7 @@ function prepareSanctuary(){
 
 function ngHealthMult(){return (1+(p?.ng||0)*.38)*difficultyHealth()}
 function ngDamageMult(){return (1+(p?.ng||0)*.22*(p?.night?1.08:1)+(p?.night&&!(p?.ng)?0.08:0))*difficultyPower()}
-function ngRuneMult(){return (1+(p?.ng||0)*.85)*(p?.night?1.15:1)}
+function ngRuneMult(){return (1+(p?.ng||0)*.85)*(p?.night?1.30:1)}
 
 function buildStealthAndNight(){
   prepareSanctuary()
@@ -32,7 +32,7 @@ function buildStealthAndNight(){
   // Spawn elite Night Stalker in open realms during Night Vigil
   if(p.night&&!trip()&&!p.nightSlain.includes(zone)&&!enemies.some(a=>a.nightWarden)){
     const spot=nodes[zone%2?12:7]||nodes[6],ny=free(spot.x,spot.y-36,8)?spot.y-36:spot.y
-    const max=Math.round((1350+zone*1450)*ngHealthMult())
+    const max=Math.round((1350+lvl()*1450)*ngHealthMult())
     enemies.push({
       i:zone%2?12:7,kind:zone%2?'duelist':'cinder',ward:true,nightWarden:true,
       x:spot.x,y:ny,hx:spot.x,hy:ny,max,hp:max,boss:false,big:true,
@@ -65,7 +65,7 @@ function worldInteraction(){
     return null
   }
   if(!trip()){
-    const st=steleInteraction()||secretInteraction()||(typeof siteInteraction==='function'?siteInteraction():null)||(typeof traderInteraction==='function'?traderInteraction():null)
+    const st=encounterAction()||steleInteraction()||secretInteraction()||(typeof siteInteraction==='function'?siteInteraction():null)||(typeof traderInteraction==='function'?traderInteraction():null)
     if(st)return st
     const r=current(),south=southGatePlinth()
     if(!r.shortcut&&D(p,northGatePlinth)<28)return {...northGatePlinth,prompt:'✦ Unseal shortcut',act:()=>{
@@ -89,7 +89,7 @@ function worldInteraction(){
 
 function summonGoldTraveller(who){
   const [name,tint]=travellers[who]
-  const max=Math.round((560+zone*260)*(1+(p.ng||0)*.38))
+  const max=Math.round((560+lvl()*260)*(1+(p.ng||0)*.38))
   allyUnit={
     id:10+who,name,tint,style:who===0?'guard':who===1?'archer':'knight',
     x:goldSignSpot.x,y:goldSignSpot.y-12,dir:-Math.PI/2,hp:max,max,cd:.25,swing:0,flash:0,moving:false,
@@ -141,7 +141,7 @@ function toggleNightVigil(back=level){
   refill()
   chime(p.night?262:440)
   dialog(p.night?'Eclipse vigil (Night)':'Break of day',
-    '<p>'+(p.night?'Night falls over '+realms[zone][0]+'. Foes strike harder, drop 15% more runes, and Night Stalkers roam the open roads.':'Daylight returns. Night Stalkers withdraw until evening.')+'</p>',
+    '<p>'+(p.night?'Night falls over '+realms[zone][0]+'. Foes strike harder, drop 30% more runes and have 20% higher item discovery, and Night Stalkers roam the open roads.':'Daylight returns. Night Stalkers withdraw until evening.')+'</p>',
     [['Continue',back]])
 }
 
@@ -180,7 +180,8 @@ function sanctuaryMenu(back=level){
     ['Sparring courtyard',enterSanctuaryArena],
     ['Spirits & Remembrances',()=>spiritsMenu(()=>sanctuaryMenu(back))],
     ['Vows & Vestments',()=>vowsMenu(()=>sanctuaryMenu(back))],
-    ['Rebirth ('+p.tears+' tears)',()=>rebirthMenu(()=>sanctuaryMenu(back))]
+    ['Rebirth ('+p.tears+' tears)',()=>rebirthMenu(()=>sanctuaryMenu(back))],
+    ['Twin-Bell Shrine'+(p.heldBearings?.length?' ●':''),()=>twinBellShrine(()=>sanctuaryMenu(back))]
   ]
   if(finished()&&!trip()&&!sanctuaryReturn)opts.push(['Court of echoes',courtMenu])
   if(finished())opts.push(['Begin Journey '+(2+(p.ng||0))+' (NG+)',()=>beginNextJourney(()=>sanctuaryMenu(back))])
@@ -196,25 +197,26 @@ function chooseEndingDialog(gain){
   const finish=(id,title,text)=>{
     if(!p.endings.includes(id))p.endings.push(id)
     save()
-    dialog(title,'<p>'+text+'</p><p>+'+(gain+zone*10)+' runes · +5 ore · Journey '+(2+(p.ng||0))+' unlocked at Sanctuary.</p>',
+    dialog(title,'<p>'+text+'</p><p>+'+(zone===9?'45,000 runes':(gain+Math.round(lvl()*10))+' runes · +5 ore')+' · Journey '+(2+(p.ng||0))+' unlocked at Sanctuary.</p>',
       [['Explore',play],['Sanctuary',()=>sanctuaryMenu(play)],['Title',home]])
   }
   let opts=[['Restore the First Dawn',()=>finish(0,'Age of Dawn','Six crowns fall. Morning breaks across the Ashlands, warming the cold hearths at last.')]]
   if(hasShadow)opts.push(['Crown the Seventh Shadow',()=>finish(1,'Age of Twilight','The seventh thin crown rests upon your brow. Neither blinding sun nor endless tyrant remains.')])
+  if(siltEndingReady())opts.push(['Age of the Silt-Choir',()=>finish(3,'Age of the Silt-Choir','Mireille lifts the roots. Isolde walks into the shallows and turns the little brass hand herself. For the first time in an age, the sun casts a different shadow.')])
   if(hasChorus)opts.push(['Sound the Quiet Chorus',()=>finish(2,'Age of the Chorus','Every lost voice and drowned bell answers together, waking the kingdom gently from its dream.')])
   dialog('The Eclipse Throne','<p>The King of the Eclipse yields. Choose the vow that reshapes the realm.</p>',opts)
 }
 
 function beginNextJourney(back){
   dialog('Begin Journey '+(2+(p.ng||0))+'?',
-    '<p>Keep all weapons, forge upgrades (now unlocked up to <b>+10</b>), stats, charms, vows, spirits and recipes. Realms reset with fiercer foes and richer rune rewards (+2 Silver tears).</p>',[
+    '<p>Keep all weapons, forge upgrades (now unlocked up to <b>+15</b>, somber +10), stats, charms, vows, spirits and recipes. Realms reset with fiercer foes and richer rune rewards (+2 Silver tears).</p>',[
     ['Cancel',back],
     ['Take the New Vow',()=>{
       p.ng=(p.ng||0)+1;p.tears=(p.tears||0)+2
-      clearRide();p.regions=realms.map(region)
+      clearRide();p.outerRealms=makeOuterRealms();p.seen=[];p.astrolabe=0;p.shortcuts=0;p.invaded=0;p.hunters=0;p.regions=realms.slice(0,crownRealms).map(region)
       p.trails={};p.echoes=[];p.remembrances=[];p.nightSlain=[]
       p.trip=null;drop=null;allyUnit=null;sanctuaryReturn=null
       enter(0);chime(523)
-      say('Journey '+(1+p.ng)+' · Ancient forging (+10) unlocked',3.5)
+      say('Journey '+(1+p.ng)+' · Ancient forging (+15) unlocked',3.5)
     }]])
 }

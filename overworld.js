@@ -243,7 +243,10 @@ function buildOverworld(){
     strip(x,y,w,h);rect(x,y,w,h,floor)
     for(let i=2;i<w-9;i+=12)for(let j=2;j<h-7;j+=9)rect(x+i,y+j,10,7,color+'20')
   }
+  // After every path is carved, before the traders look for a pitch.
+  if(typeof carveMesa==='function')carveMesa()
   if(typeof prepareTraders==='function')prepareTraders()
+  if(typeof openMesa==='function')openMesa()
   // Runes dropped in the old layout move to the nearest reachable ground.
   if(typeof drop!=='undefined'&&drop&&drop.zone===zone&&!drop.road&&!free(drop.x,drop.y,6))Object.assign(drop,nearFree(drop.x,drop.y))
 }

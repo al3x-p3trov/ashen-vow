@@ -91,7 +91,7 @@ function worldMap(){
   }
   for(let z=0;z<9;z++){
     const a=centers[z],b=document.createElement('button'),here=z===zone,c=realms[z][2]
-    b.textContent=(here?'● ':active&&p.routeTo===z?'➤ ':realmRecord(z).won?'♛ ':'')+realms[z][0]
+    b.textContent=(here?'● ':active&&p.routeTo===z?'➤ ':realmRecord(z).won?'♛ ':'')+realmTitle(z)
     b.style.cssText='position:absolute;margin:0;transform:translate(-50%,-50%);left:'+a.x/5.8+'%;top:'+a.y/2.55+'%;width:'+(isle(z)?22:26)+'%;height:22%;min-height:34px;padding:0 2px;font-size:clamp(10px,1.9vw,13px);color:'+c+';border-color:'+c+';background:'+(here?'#493a2bdd':'#17151dcc')
     b.setAttribute('aria-label',(here?'Local map of ':'Ride to ')+realms[z][0])
     b.onclick=here?map:()=>plotRide(z)

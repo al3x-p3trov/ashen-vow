@@ -121,7 +121,7 @@ function pause(){
   if(inCourt())return courtPause()
   save()
   const inHold=typeof sanctuaryReturn!=='undefined'&&!!sanctuaryReturn
-  dialog((inHold?'Sanctuary courtyard':realms[zone][0]+' · '+(zone+1)+'/6')+(p.ng?' · NG+'+p.ng:''),'<p>'+(inHold?'Sparring courtyard · Test weapons, vows and spells freely.':objective())+'</p><p class="pauseDetail">'+(canSave?'Slot '+activeSlot+' saved · '+duration(p.seconds):'Storage unavailable · progress may be lost')+'　<span class="offlineBadge"></span></p><div id="pauseGrid"></div>',
+  dialog((inHold?'Sanctuary courtyard':realmTitle(zone))+(p.ng?' · NG+'+p.ng:''),'<p>'+(inHold?'Sparring courtyard · Test weapons, vows and spells freely.':objective())+'</p><p class="pauseDetail">'+(canSave?'Slot '+activeSlot+' saved · '+duration(p.seconds):'Storage unavailable · progress may be lost')+'　<span class="offlineBadge"></span></p><div id="pauseGrid"></div>',
     [['Map',map],['Gear',()=>bag(false)],['Hero',heroSheet],['Journal',journal],inHold?['Leave Sanctuary',leaveSanctuaryArena]:['Roads',()=>routeBoard()],['Settings',()=>settingsMenu()],['Saves',()=>saveMenu(pause)],['Title',()=>{if(inHold)leaveSanctuaryArena();home()}],['Resume',play]])
   $('pauseGrid').append(...$('card').querySelectorAll('.cardBody > button'))
 }
@@ -255,10 +255,12 @@ function gearTabs(forge,tab){
   tabStrip(['Weapons','Shields','Armor','Magic & Quick'],tab,i=>i===2?gearArmor(forge):bag(forge,i===3?2:i))
 }
 function gearArmor(forge){armorMenu(()=>bag(forge,0));gearTabs(forge,2)}
+const warpFee=100
 function warp(i,j){
 if(duelActive()){say('Defeat the crimson phantom first');play();return}
 if(typeof activeBoss==='function'&&activeBoss()){say('Fog wall seals the arena',1.4);play();return}
 if(!realmRecord(i)?.lit.includes(j)&&!trip()||trip()&&!current().lit.includes(j))return
+if(!trip()){if(p.runes<warpFee){say('Not enough runes ('+warpFee+' ◆)',1.6);play();return}p.runes-=warpFee}
 if(zone!==i){zone=i;build()}
 markSeen(i)
 fire=j;current().lastFire=j;if(!trip()){p.homeZone=zone;p.homeFire=j}refill();play();tone(415,.6);say(realms[i][0]+' · '+fires[j].name)
@@ -1029,7 +1031,7 @@ function frame(t){
   }catch(error){recoverFrame(error)}
 }
 requestAnimationFrame(frame)
-const release='ashen-vow-covenant-1'
+const release='ashen-vow-wayfarer-1'
 function offlineBadge(){
   let status=$('status').textContent
   for(const el of document.querySelectorAll('.offlineBadge')){

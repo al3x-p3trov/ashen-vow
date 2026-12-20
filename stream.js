@@ -139,7 +139,7 @@ function drawStarAbyss(X,Y){
 if(typeof document==='undefined'){
   self.enemyBook={}
   importScripts('art.js','world.js','scenery.js','roads.js','overworld.js','atlas.js',
-    'vigil.js','wilds.js','biomes.js','castles.js','passes.js')
+    'vigil.js','wilds.js','biomes.js','castles.js','passes.js','mesas.js')
   self.onmessage=({data})=>{
     zone=data.z
     Object.assign(self,{

@@ -4,7 +4,17 @@
 
 An Elden Ring–inspired open-world action RPG built for landscape phones and desktop browsers—100% offline with zero external assets. Canvas draws the world, Web Audio synthesizes every sound, and your journey stays entirely on your device.
 
-*Current offline release:* `ashen-vow-covenant-1`
+*Current offline release:* `ashen-vow-wayfarer-1`
+
+---
+
+## New in Wayfarer
+
+- Tougher, clearer big fights: stance bars sized to the foe, and major duels that hold the rest of the field back.
+- A short introduction for new heroes, a choice of origin, and an optional rune blessing.
+- A fast-travel map (each flame warp costs 100 runes), numbered realms, calm wildlife to hunt and herbs to gather.
+- An item button for throwables, pots and brews (`G` on keyboard; hold to cycle).
+- New things to find on foot and on horseback, people to judge, and new arms, vows, charms and armour. No details here, on purpose.
 
 ---
 
@@ -45,6 +55,7 @@ Combat revolves around stamina, positioning, and stance:
 | Heal & Wondrous Vial | `F` |
 | Battle Vow / class skill | `B` |
 | Ride / walk | `R` |
+| Use item / hold to cycle | `G` |
 | Roads | `T` |
 | Interact / rest / summon Echo | `E` |
 | Gear / Map | `I` / `M` |
@@ -57,7 +68,7 @@ On touchscreens, open **Pause → Settings → Customize controls** to drag any 
 ## Before your flight (iPhone offline setup)
 
 1. While online, open [Ashen Vow](https://al3x-p3trov.github.io/ashen-vow/) in Safari. Use **Share → Add to Home Screen** (enable **Open as Web App** if offered).
-2. Launch from the Home Screen icon while still online, rotate to landscape, and wait for **Offline ready**. If upgrading an older install, wait for **Update ready · Reopen**, then close and reopen the app so `ashen-vow-covenant-1` activates.
+2. Launch from the Home Screen icon while still online, rotate to landscape, and wait for **Offline ready**. If upgrading an older install, wait for **Update ready · Reopen**, then close and reopen the app so `ashen-vow-wayfarer-1` activates.
 3. Pause, return to Title, close the app, turn Airplane Mode on (Wi-Fi off), and reopen from the icon to confirm **Continue** works offline.
 4. Keep website data intact—saves and cache live locally on your device with no cloud sync. Home Screen installs and Safari tabs keep separate saves.
 

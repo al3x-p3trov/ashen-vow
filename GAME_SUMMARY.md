@@ -17,3 +17,7 @@ An Elden Ring–style action RPG that runs fully offline on iPhone. One intercon
 - **Journal & lore archive:** numbered per-world note archive (5 entries per realm, reading in sequence with hints for unfound pages) alongside field recordings, loose leaves, carved verses, bestiary, relics and achievements.
 - **UI & custom touch controls:** unified card chrome with pinned Back/Leave footers, tabbed Pause/Flame/Hero/Gear menus, first-time micro-hints, and a drag-and-drop touch control layout customizer (`Pause → Settings → Customize controls`) stored locally outside journey saves.
 - **Fixes:** longer roll invincibility, smarter spirits, Gear and Forge crash, menu taps on iPhone, compact landscape layout sizing, and outer-realm trader/charm indexing.
+
+## Added in `wayfarer-1`
+
+Stance by foe size, major-fight focus, intro and origins, rune blessing, numbered realms, fast-travel map with fee, wildlife and gathering, item slot and crafting, horse-only heights, new hidden content, advisors, and a new set of arms, vows, charms and armour. Spoilers live only in `LORE_SPOILERS.md`.

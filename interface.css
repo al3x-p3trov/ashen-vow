@@ -44,6 +44,8 @@ svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 #guard{right:calc(var(--b)*2.94);bottom:calc(var(--b)*.44)}
 #guard.pressed{border-color:#85ecff}
 #ride{left:4%;bottom:calc(6% + var(--b)*2)}
+#item{right:calc(var(--b)*2.97);bottom:calc(var(--b)*2.75);color:#d9c6ff;font-size:10px}
+#item[hidden]{display:none}
 #art{bottom:calc(var(--b)*1.61);right:calc(var(--b)*2.97);color:#ffc86b}
 #bag,#atlas{top:0;width:46px;height:46px}
 #bag{right:54px}#atlas{right:108px}

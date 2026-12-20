@@ -193,3 +193,117 @@ Defeating the **King of the Eclipse** in Nightspire (or defeating Vesper's Vesse
 
 ### *The Court of Echoes* (Postgame Arena)
 Unlocked at the Sanctuary after all six crowns fall. A four-wave gauntlet (*The Gate → Low Tide → The Empty Feast → The Last Witness*) fought on a temporary copy of your hero with one belt of flasks and no resting between waves (first win awards `12,000` runes, `12` ore, and the **Last Witness** title; clearing without drinking a flask awards **The Unquenched**).
+
+---
+
+## VI. Added in `wayfarer-1`
+
+### Advisors (realms I–VI and the isles)
+When a ruler falls, their advisor waits at the arena. Spare (they stand by the first flame: story, lead, map mark; an Ancient Smithing Stone when every listed secret in the realm is found) or strike down (runes and a somber stone, plus the Retainer’s rapier the first time). The first one spared gives Mercy’s seal; the Bastion advisor also gives the spear-shield.
+
+### Wind mesas (one per realm, ride in mounted)
+Sealed in III, V, VI and Isle II: break the stacked cairn near the rise. Shortcuts in I, III, V. Rewards in order: vessel; gilt nest and Raptor claws; field book 3 and Velvet censer; somber stone; vessel; field book 6; smithing and somber stones; Wind-rider’s plume; Cairnfall. Each has a weathered inscription.
+
+### Cracked walls (heavy hit or roll)
+I: vessel; Jar shard. II: field book 2. III: vessel; Silver wing. IV: field book 4; runes. V: Switch cleaver. VI: stones. Isle III: Quiet lantern.
+
+### Wisp towers (touch three wisps)
+II: vessel. IV: Dreamer’s cameo. Isle I: Cragbow. Isle III: field book 5 and Stormwatch coat.
+
+### Quiet tricks (all three give the Retainer’s livery)
+I: stand still four seconds by the kneeling statue (Spark bottle). II: slumber pot beside the restless bell (Ancient Smithing Stone). Isle I: pitch pot at the frozen beacon (two somber stones).
+
+### Silver scarabs
+One in each crown realm, each giving one new battle vow: Shadow step, Storm cut, Ward of glass, Leaping reversal, Velvet breath, Crag shout.
+
+### Items and vessels
+Field book 1 is sold in I; one vessel is sold in IV; the Scribe origin starts with one.
+
+### Advisor stories
+
+**Ashlands, Tallow, the Regent’s steward**
+
+> I counted his grain while the ovens stayed cold.  
+> He burned what he could not keep. He could not keep much.  
+> I hid things. A steward always does.  
+
+**Drowned Abbey, Brother Oswin, keeper of sluices**
+
+> I opened the gates. I was told the chapel was empty.  
+> The bells still ring under the water. I count them.  
+> The tide shows what it took, if you wait for dark.  
+
+**Thornwild, Hesk, the kennel-warden**
+
+> The hound was a pup in my coat once.  
+> Nothing here dies, so nothing here stops growing.  
+> I know which hedges are only hedges.  
+
+**Glass Catacombs, Nell Quill, the mirror-turner**
+
+> I turned every glass to the wall, on his order.  
+> One I turned back. I was lonely.  
+> Walls in this place remember being doors.  
+
+**Iron Bastion, Dunmore, clerk of chains**
+
+> Every link is entered in my book.  
+> The tutor taught one word too many. I recorded that too.  
+> My ledger lists rooms the builders forgot.  
+
+**Nightspire, Chamberlain Ysolt**
+
+> I laid out his robes for a morning that never came.  
+> He sings to an empty room. I closed the door so he would not see.  
+> I held every key. I still hold a few.  
+
+**Cinder-Salt Isle, Mote, the mould-carrier**
+
+> Three casts. I carried all three.  
+> They left the witnesses here with the broken ones.  
+> The wind off the slag goes up. Ride it.  
+
+**Gloamroot Isle, Sister Anouk**
+
+> The Choir hid her. I will not say where.  
+> The roots drink grief. Do not sit too long.  
+> Listen for what hums under the bark.  
+
+**Far Lantern Isle, Pell, last apprentice**
+
+> We measured the star and it moved when we looked away.  
+> My master locked the towers from outside.  
+> Follow the small lights. He did.  
+
+Parting line, once every secret of the realm is found: *That is everything I know. I did not think anyone would let me say it.*
+
+### Mesa inscriptions
+
+- **Ashlands:** Here the steward watched the road for a rider who owed him nothing.
+- **Drowned Abbey:** From this height the drowned roofs look like stepping stones.
+- **Thornwild:** A child stacked these stones and was called home.
+- **Glass Catacombs:** No mirror was ever carried this high.
+- **Iron Bastion:** The last chain was measured from here and found too short.
+- **Nightspire:** She asked what was past the edge. They moved her room to the other side.
+- **Cinder-Salt Isle:** We waved at the boats until the salt took our hands.
+- **Gloamroot Isle:** The roots cannot climb wind.
+- **Far Lantern Isle:** Fourth night of looking. It is looking back.
+
+### New arms, charms and armour
+
+- **Velvet censer** (Heavy leaves a drowsing mist): It once perfumed a queen’s sickroom. Nobody who kept the watch stayed awake.
+- **Raptor claws** (Paired cuts that bleed): Shed talons, strapped to old leather.
+- **Switch cleaver** (Heavy changes between saw and long blade): A smith could not decide, so built both and a hinge.
+- **Bastion spear-shield** (Heavy thrusts while guarding the front): The last drill of the Bastion, forged into one piece.
+- **Cragbow** (Heavy draws lesser foes into line): Its string is wound with a winch and its patience is short.
+- **Spark bottle** (Short elemental bursts): Something bright is very unhappy inside.
+- **Retainer’s rapier** (Deadly ripostes): Carried by someone who only ever had to strike once.
+- **Cairnfall** (Heavy pulls foes to the stones): A wind-worn head of stacked stone that remembers falling.
+- **Silver wing** (+30% runes from scarabs and animals): Light as the thing it was taken from.
+- **Jar shard** (+22% throwable damage and sleep time): A curved piece of a very good pot.
+- **Dreamer’s cameo** (+25% damage to sleeping or broken foes): The face on it has its eyes closed.
+- **Wind-rider’s plume** (+18% damage for 5s after a wind rise): It still tugs upward.
+- **Mercy’s seal** (Trader prices fall 20% per 3 spared advisors, to 40%): Word travels about who you let live.
+- **Quiet lantern** (Cracked walls shimmer when near): Its light is only interested in old mortar.
+- **Retainer’s livery**: Pressed and folded for a household that no longer exists.
+- **Stormwatch coat**: Whoever wore it watched the sky for a very long time.

@@ -74,7 +74,7 @@ const crowns=()=>p.regions.filter(r=>r.won).length
 const maxForge=()=>p?.ng?10:Math.min(8,2+crowns()+(p.regions[0].won&&p.regions[2].won?1:0))
 const flaskPower=()=>secretWon()?100:42+(p.potency+(hasCharm(37)?1:0))*6+(hasCharm(8)?12:0)+(hunted(3)?8:0)
 const flaskLimit=()=>Math.min(10,6+crowns())
-const bow=id=>id===6||id===21
+const bow=id=>id===6||id===21||id===40
 const castWeapon=id=>id===10||id===22||id===19
 function damage(w=p.weapon){
   const aff=weaponAffinity(w)
@@ -142,7 +142,7 @@ function clearEnemyAttacks(a){
 }
 
 function stanceMax(a){
-  return a.boss?205+lvl()*36+(a.stanceBreaks||0)*45:a.ward?112+lvl()*14:a.big?82+lvl()*10:52+lvl()*6
+  return a.boss?235+lvl()*40+(a.stanceBreaks||0)*55:a.ward?122+lvl()*15:a.big||a.invader?78+lvl()*10:34+lvl()*4
 }
 
 function addStance(a,pts){
@@ -151,7 +151,7 @@ function addStance(a,pts){
   a.poiseWait=4.8
   if(a.poise<stanceMax(a))return false
   a.poise=0;a.stanceBreaks=(a.stanceBreaks||0)+1
-  a.openRiposte=a.boss?2.15:2.6
+  a.openRiposte=a.boss?1.8:a.ward?2.3:a.big||a.invader?2.4:3
   a.state='recover';a.timer=Math.max(a.timer||0,a.openRiposte);clearEnemyAttacks(a)
   chime(196);burst(a,'#ffe074');say('Stance broken · Tap Light to riposte',1.5)
   return true
@@ -261,7 +261,7 @@ function strike(heavy,meta={}){
     if(a&&a.hp>0&&!inactive(a)&&D(p,a)<78){
       p.dir=angle(p,a);a.openRiposte=0;a.poise=0
       p.immune=Math.max(p.immune,.52);p.swing=.22;p.range=gear()[2]+14;p.half=.95
-      const critMult=([3,8,16,18].includes(w)?3.85:3.15)*((p.vialSpiked||0)>0?1.25:1)*riposteBonus()*(weaponAffinity(w)===7?1.15:1)
+      const critMult=([3,8,16,18,42].includes(w)?3.85:3.15)*((p.vialSpiked||0)>0?1.25:1)*riposteBonus()*(weaponAffinity(w)===7?1.15:1)
       p.sp=Math.min(sp(),p.sp+18)
       zones.push({x:a.x,y:a.y,r:34,t:.26,max:.26,friendly:true})
       chime(330);tone(165,.28,'sawtooth',72);burst(a,'#ffe47a')

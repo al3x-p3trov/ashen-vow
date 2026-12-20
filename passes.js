@@ -247,7 +247,7 @@ function findShortcut(bit){
     if(got)setTimeout(()=>mode==='play'&&say(got,3),3500)
   }
 }
-function realmBanner(z){tone(196,.9,'sine',294);say(realms[z][0]+' · '+realmTierName(),3.2)}
+function realmBanner(z){tone(196,.9,'sine',294);say(realmTitle(z)+' · '+realmTierName(),3.2)}
 const realmTierName=()=>typeof biomeName==='function'?biomeName():''
 function drawPasses(){
   if(trip()||sanctuaryReturn)return
@@ -291,7 +291,7 @@ function spaceOut(){
   }
   // Leave room for travelling patrols, night spawns, a field boss and a raid.
   // Thin redundant pack members before taking away any ordinary sentries.
-  const budget=34+Math.round(lvl()*2)
+  const budget=27+Math.floor(lvl()*1.5)
   for(const packsOnly of [true,false]){
     for(let i=kept.length-1;i>=0&&kept.length>budget;i--){
       const a=kept[i]
@@ -301,3 +301,6 @@ function spaceOut(){
   }
   enemies.length=0;enemies.push(...kept)
 }
+// Subtle world numbers, so the order of the lands is easy to follow.
+const worldNumber=z=>z<crownRealms?['I','II','III','IV','V','VI'][z]:z<9?'Isle '+['I','II','III'][z-crownRealms]:''
+const realmTitle=z=>{const n=worldNumber(z);return n&&(z<crownRealms||seenRealm(z))?n+' · '+realms[z][0]:realms[z][0]}

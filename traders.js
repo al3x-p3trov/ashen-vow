@@ -10,7 +10,7 @@ const traderBook=[
 ]
 // Two traders per realm; who you meet changes with the realm.
 const realmTraders=[[0,1],[3,2],[1,4],[5,3],[0,4],[2,5]]
-const traderScale=()=>1+lvl()*.6
+let traderScale=()=>1+lvl()*.6
 // Catalogue entries: [label, price, give(), stock key or null, item ref for the inspector]
 function catalogue(t){
   const z=zone,c=[]

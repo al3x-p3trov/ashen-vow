@@ -46,7 +46,7 @@ function launchSpring(s,mx,my){
       const ang=base+off,tx=Math.round(p.x+Math.cos(ang)*d),ty=Math.round(p.y+Math.sin(ang)*d)
       if(tx<28||tx>size-28||ty<28||ty>size-28)continue
       if(sealed()&&ty<408&&Math.abs(tx-900)<200)continue
-      if(!free(tx,ty,8))continue
+      if(!free(tx,ty,8)||typeof onMesa==='function'&&onMesa({x:tx,y:ty},6))continue
       p.dir=ang;saddleLeap={x0:p.x,y0:p.y,x1:tx,y1:ty,t:0,dur:.44};springCool=.85;firstHint('spring','Spirit-Spring · Ride into it to vault across terrain')
       gallop=1;p.immune=Math.max(p.immune,.55)
       tone(392,.32,'sine',784);burst(p,'#9ef3ff');say('Spirit-spring · Wind leap',1.4)

@@ -4,7 +4,7 @@
 
 An Elden Ring–inspired open-world action RPG built for landscape phones and desktop browsers—100% offline with zero external assets. Canvas draws the world, Web Audio synthesizes every sound, and your journey stays entirely on your device.
 
-*Current offline release:* `ashen-vow-wayfarer-3`
+*Current offline release:* `ashen-vow-wayfarer-4`
 
 ---
 
@@ -68,7 +68,7 @@ On touchscreens, open **Pause → Settings → Customize controls** to drag any 
 ## Before your flight (iPhone offline setup)
 
 1. While online, open [Ashen Vow](https://al3x-p3trov.github.io/ashen-vow/) in Safari. Use **Share → Add to Home Screen** (enable **Open as Web App** if offered).
-2. Launch from the Home Screen icon while still online, rotate to landscape, and wait for **Offline ready**. If upgrading an older install, wait for **Update ready · Reopen**, then close and reopen the app so `ashen-vow-wayfarer-3` activates.
+2. Launch from the Home Screen icon while still online, rotate to landscape, and wait for **Offline ready**. If upgrading an older install, wait for **Update ready · Reopen**, then close and reopen the app so `ashen-vow-wayfarer-4` activates.
 3. Pause, return to Title, close the app, turn Airplane Mode on (Wi-Fi off), and reopen from the icon to confirm **Continue** works offline.
 4. Keep website data intact—saves and cache live locally on your device with no cloud sync. Home Screen installs and Safari tabs keep separate saves.
 

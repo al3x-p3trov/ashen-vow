@@ -414,7 +414,9 @@ p.regions[0].lit=[...new Set([0,saved.fire||0])]
 if(saved.drop)p.runes+=saved.drop.runes
 drop=null;enter(saved.won?1:0);say('Legacy hero restored · '+realms[zone][0],4);return
 }
-;({p,enemies,drop,fire,zone,shots,zones}=saved);sanctuaryReturn=null;patrols=new WeakMap();prepareCampaign();prepareHero();p.regions.forEach((r,i)=>r.lit??=i===zone?[fire]:r.won?[0]:[]);build();if(!enemies.length&&!trip())populate();repairPositions();loot=current().items;if(trip())finds=[];else roadEnemies();scatter();buildStealthAndNight();settleWorld();if(!trip()&&!sanctuaryReturn){livePrepare();fieldPrepare()};if(nearby()>=0)clearFlames();accoladeUntil=0;award();play();say(objective())
+;({p,enemies,drop,fire,zone,shots,zones}=saved);
+// Saved attacks no longer know who made them, so enemy ones end here instead of outliving their owner.
+shots=shots.filter(s=>s.ally);zones=zones.filter(z=>z.friendly);sanctuaryReturn=null;patrols=new WeakMap();prepareCampaign();prepareHero();p.regions.forEach((r,i)=>r.lit??=i===zone?[fire]:r.won?[0]:[]);build();if(!enemies.length&&!trip())populate();repairPositions();loot=current().items;if(trip())finds=[];else roadEnemies();scatter();buildStealthAndNight();settleWorld();if(!trip()&&!sanctuaryReturn){livePrepare();fieldPrepare()};if(nearby()>=0)clearFlames();accoladeUntil=0;award();play();say(objective())
 }
 function say(s,l=2){notice=s;expiry=time+l}
 // One-line tips shown once per hero the first time a mechanic appears (p.hints bit flags).
@@ -698,6 +700,8 @@ if(a.dummy){
 a.hp-=dealt;if(a.boss&&phaseShift(a))return
 a.flash=.13;if(!fromStatus){tone(106,.23,'sawtooth');burst(a,'#ffae60')}
 if(a.hp<=0){
+// A fallen foe takes its arrows and ground warnings with it. A Volatile foe's death blast is added after this.
+clearEnemyAttacks(a)
 if(a.echoCourt)return courtFall()
 if(wildFall(a,heavy))return
 wildDeath(a);logFoe(a)
@@ -1043,7 +1047,7 @@ function frame(t){
   }catch(error){recoverFrame(error)}
 }
 requestAnimationFrame(frame)
-const release='ashen-vow-wayfarer-3'
+const release='ashen-vow-wayfarer-4'
 function offlineBadge(){
   let status=$('status').textContent
   for(const el of document.querySelectorAll('.offlineBadge')){

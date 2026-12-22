@@ -19,14 +19,20 @@ function plotRide(to,pin){
   save();play()
   say('Follow the gold trail · '+(pin?'Beacon':realms[to][0]),2.4)
 }
-function worldMap(){
+function mapTabs(open){
+  tabStrip(['Realm map','World'],open,i=>{if(i!==open)i?worldMap():map()})
+}
+function worldMap(pick=zone,back=play){
   const r=atlasRegion()
   if(!r)return map()
   const pin=r.pins.at(-1),active=ridingTarget()
-  const instructions=active?'Riding to '+(p.routePin?'Beacon':realms[p.routeTo][0]):'Choose a realm to mark a riding trail.'
-  dialog('The continent','<div id="kingdom" style="position:relative;width:100%;height:clamp(157px,49vh,290px)"><canvas id="kingdomArt" width="1160" height="510" style="width:100%;height:100%;image-rendering:auto"></canvas></div><p>'+instructions+'</p>',[
-    ['Resume',play],...(pin?[['Ride to beacon '+r.pins.length,()=>plotRide(zone,pin)]]:[]),
-    ...(active?[['Clear trail',()=>{clearRide();save();worldMap()}]]:[]),['Back',map]])
+  const instructions=active?'Riding to '+(p.routePin?'Beacon':realms[p.routeTo][0]):'Tap a land to see its flames.'
+  dialog('The continent','<div class="worldRow"><div id="kingdom"><canvas id="kingdomArt" width="1160" height="510" style="width:100%;height:100%;image-rendering:auto"></canvas></div><div id="landPanel" class="mapPanel"></div></div><p>'+instructions+'</p>',[
+    // The pocket world has no place on the grid; it is listed once one of its flames is lit.
+    ...(realmRecord(9).lit?.length?[['☾ '+realms[9][0],()=>choose(9)]]:[]),
+    ...(pin?[['Ride to beacon '+r.pins.length,()=>plotRide(zone,pin)]]:[]),
+    ...(active?[['Clear trail',()=>{clearRide();save();worldMap(pick,back)}]]:[]),[back===play?'Resume':'Back',back]])
+  mapTabs(1)
   const m=$('kingdomArt').getContext('2d'),R=seed(1742)
   m.scale(2,2)
   // A 3×3 parchment continent. Island corners sit apart across dashed causeways.
@@ -89,14 +95,20 @@ function worldMap(){
     m.fillStyle='rgba(240,232,255,'+(.25+.3*g)+')';m.fill()
     m.font='9px serif';m.textAlign='center';m.fillStyle='rgba(240,232,255,'+(.4+.4*g)+')';m.fillText('?',x+1,y+3)
   }
-  for(let z=0;z<9;z++){
-    const a=centers[z],b=document.createElement('button'),here=z===zone,c=realms[z][2]
-    b.textContent=(here?'● ':active&&p.routeTo===z?'➤ ':realmRecord(z).won?'♛ ':'')+realmTitle(z)
-    b.style.cssText='position:absolute;margin:0;transform:translate(-50%,-50%);left:'+a.x/5.8+'%;top:'+a.y/2.55+'%;width:'+(isle(z)?22:26)+'%;height:22%;min-height:34px;padding:0 2px;font-size:clamp(10px,1.9vw,13px);color:'+c+';border-color:'+c+';background:'+(here?'#493a2bdd':'#17151dcc')
-    b.setAttribute('aria-label',(here?'Local map of ':'Ride to ')+realms[z][0])
-    b.onclick=here?map:()=>plotRide(z)
-    $('kingdom').append(b)
+  const lands=[],choose=z=>{
+    tone(420)
+    lands.forEach((b,i)=>b.classList.toggle('picked',i===z))
+    landPanel(z)
   }
+  for(let z=0;z<9;z++){
+    const a=centers[z],b=document.createElement('button'),here=z===zone,c=realms[z][2],lit=realmRecord(z).lit.length
+    b.textContent=(here?'● ':active&&p.routeTo===z?'➤ ':realmRecord(z).won?'♛ ':'')+realmTitle(z)+(lit?'\n♦ '+lit+'/3':'')
+    b.style.cssText='position:absolute;margin:0;transform:translate(-50%,-50%);left:'+a.x/5.8+'%;top:'+a.y/2.55+'%;width:'+(isle(z)?22:26)+'%;height:22%;min-height:34px;padding:0 2px;white-space:pre-line;line-height:1.1;font-size:clamp(10px,1.35vw,13px);color:'+c+';border-color:'+c+';background:'+(here?'#493a2bdd':'#17151dcc')
+    b.setAttribute('aria-label',realms[z][0]+', '+lit+' of 3 flames lit')
+    b.onclick=()=>choose(z)
+    lands[z]=b;$('kingdom').append(b)
+  }
+  choose(pick)
 }
 function onwardPasses(){
   const path=realmPath(zone,p.routeTo)

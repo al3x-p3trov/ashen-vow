@@ -179,3 +179,14 @@ article:has(.merchant),article:has(.merchantNote){width:min(94vw,780px)}
 .shopActions{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}#card .shopActions button{min-height:36px;margin:0}
 .merchantNote{min-height:80px}
 @media(max-height:360px){.merchant{gap:5px}.shopDetail h3{font-size:13px}.shopDetail p{margin:1px 0}.merchantHead{margin:0 0 2px}}
+/* One map screen: the chart on the left, the named flames on the right. */
+article:has(#chart),article:has(#kingdom){width:min(94vw,780px)}
+.mapPanel{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;text-align:left}
+#flames{display:flex;flex-direction:column;gap:3px;margin:3px 0}
+#card .flameRow{margin:0;min-height:40px;text-align:left;padding:0 10px;font-size:clamp(12px,3.4vh,15px)}
+#card .flameRow:enabled{color:#ffd68f}
+#card .warpNote{margin:2px 0;font-size:clamp(11px,3vh,13px);line-height:1.25}
+.warpNote .short{color:#ff8a7a}
+.worldRow{display:flex;gap:10px;align-items:center}
+#kingdom{position:relative;flex:2.3;min-width:0;height:clamp(157px,49vh,290px)}
+#kingdom .picked{outline:2px solid #ffdc94;outline-offset:1px}

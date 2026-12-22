@@ -35,6 +35,8 @@ function buildBonus(w=p?.weapon){
 }
 const leafMaps=new WeakMap()
 function leafSites(){
+  // The archivist only left pages in the six crown realms.
+  if(zone>=crownRealms)return []
   if(leafMaps.has(nodes))return leafMaps.get(nodes)
   const avoid=[...nodes,...fires,...worldSites,...steles,...traderSpots,northGatePlinth,goldSignSpot,southGatePlinth()]
   for(const a of secrets)avoid.push(a,...[a.gate,a.lens,a.side].filter(Boolean))
@@ -104,7 +106,8 @@ function examineLeafSite(a){
   }
   if(!entry[room?4:5]()){
     const summon=room&&z===5&&!allyUnit&&!p.echoUsed&&p.spirit===0
-    dialog('Weathered stone','<p>'+(room?'A heavy door. It does not move.':'The lid stays shut.')+'</p>',[
+    dialog('Weathered stone','<p>'+(room?'A heavy door. It does not move.':'The lid stays shut.')+'</p><p><i>'+
+      (state.notes&bit?'The loose page said: '+entry[3]:'A loose page to the '+leafBearing(leafSites()[0])+' may explain it.')+'</i></p>',[
       ...(summon?[['Summon',()=>{play();summonSpiritEcho(true)}]]:[]),['Leave',play]])
     return
   }

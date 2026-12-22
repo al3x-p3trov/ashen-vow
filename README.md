@@ -4,7 +4,7 @@
 
 An Elden Ring–inspired open-world action RPG built for landscape phones and desktop browsers—100% offline with zero external assets. Canvas draws the world, Web Audio synthesizes every sound, and your journey stays entirely on your device.
 
-*Current offline release:* `ashen-vow-wayfarer-1`
+*Current offline release:* `ashen-vow-wayfarer-2`
 
 ---
 
@@ -36,7 +36,7 @@ An Elden Ring–inspired open-world action RPG built for landscape phones and de
 
 ## Play & Controls
 
-Walk up to an unlit hollow diamond and tap the flame prompt (or press `E`) to claim it as a checkpoint. Rest at any lit flame to refill flasks, level up, forge, craft, pass time between day and night, visit Sanctuary, or fast travel. Tap a discovered gold flame on the map for local travel, or use `Map → World` to plot a trail across the continent.
+Walk up to an unlit hollow diamond and tap the flame prompt (or press `E`) to claim it as a checkpoint. Rest at any lit flame to refill flasks, level up, forge, craft, pass time between day and night, visit Sanctuary, or fast travel. Tap a lit gold flame on the map to warp to it (100 runes). In `Map → World`, tap any land to see its flames by name and warp to one, or choose `Ride there` for a golden trail.
 
 Combat revolves around stamina, positioning, and stance:
 - **Roll** when a melee warning flashes white for invincibility frames.
@@ -58,7 +58,7 @@ Combat revolves around stamina, positioning, and stance:
 | Use item / hold to cycle | `G` |
 | Roads | `T` |
 | Interact / rest / summon Echo | `E` |
-| Gear / Map | `I` / `M` |
+| Gear / Map (press again to close) | `I` / `M` |
 | Pause / back | `Esc` |
 
 On touchscreens, open **Pause → Settings → Customize controls** to drag any control, adjust scale (`75–135%`) and opacity (`45–100%`), or cycle between **Default Arc**, **Compact Souls**, **Left-Handed Mirror**, and **Two-Thumb Minimal**.
@@ -68,7 +68,7 @@ On touchscreens, open **Pause → Settings → Customize controls** to drag any 
 ## Before your flight (iPhone offline setup)
 
 1. While online, open [Ashen Vow](https://al3x-p3trov.github.io/ashen-vow/) in Safari. Use **Share → Add to Home Screen** (enable **Open as Web App** if offered).
-2. Launch from the Home Screen icon while still online, rotate to landscape, and wait for **Offline ready**. If upgrading an older install, wait for **Update ready · Reopen**, then close and reopen the app so `ashen-vow-wayfarer-1` activates.
+2. Launch from the Home Screen icon while still online, rotate to landscape, and wait for **Offline ready**. If upgrading an older install, wait for **Update ready · Reopen**, then close and reopen the app so `ashen-vow-wayfarer-2` activates.
 3. Pause, return to Title, close the app, turn Airplane Mode on (Wi-Fi off), and reopen from the icon to confirm **Continue** works offline.
 4. Keep website data intact—saves and cache live locally on your device with no cloud sync. Home Screen installs and Safari tabs keep separate saves.
 

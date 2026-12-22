@@ -58,7 +58,19 @@ strike=function(heavy,meta){
 const inscriptions=['Here the steward watched the road for a rider who owed him nothing.','From this height the drowned roofs look like stepping stones.',
   'A child stacked these stones and was called home.','No mirror was ever carried this high.','The last chain was measured from here and found too short.',
   'She asked what was past the edge. They moved her room to the other side.','We waved at the boats until the salt took our hands.','The roots cannot climb wind.','Fourth night of looking. It is looking back.']
-const inscriptionSpot=m=>({x:m.x-30,y:m.y+24})
+// Keep the stone clear of the wind drafts: standing in one carries you off before you can read.
+function inscriptionSpot(m){
+  if(m.stone)return m.stone
+  const clear=s=>Math.min(...[m.down,m.far].filter(Boolean).map(d=>D(d,s)))
+  const first={x:m.x-30,y:m.y+24}
+  if(clear(first)>=44)return m.stone=first
+  let best=first
+  for(const r of [38,32,44,26])for(let i=0;i<16;i++){
+    const t=i*Math.PI/8,s={x:Math.round(m.x+Math.cos(t)*r),y:Math.round(m.y+Math.sin(t)*r)}
+    if(D(s,m)<m.r-8&&mesaFreeBase(s.x,s.y,8)&&clear(s)>clear(best))best=s
+  }
+  return m.stone=best
+}
 const mesaInteractionBase=worldInteraction
 worldInteraction=function(){
   const m=mode==='play'?mesaHere():null

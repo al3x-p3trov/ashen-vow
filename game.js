@@ -96,8 +96,8 @@ show('home')
 function region(){return {seals:[],won:false,items:null,lit:[]}}
 function guide(back,page=0){
   const pages=[
-    ['Ride the world','Ride (R) to gallop. Keep moving to gather speed. Drink flasks in the saddle, ride past unlit flames and map steles to claim them, and enter wind springs to leap. Light strikes from horseback; Heavy leaps off. Big hits and boss arenas dismount you.','Map → World draws a gold trail across borders. Defeating rulers opens new roads. Walk north into an open doorway to enter. On a cleared floor, follow the north stairs to continue or the south stairs to leave.'],
-    ['The six realms','Open Roads from Pause, Map or a flame. Clear both story roads and defeat the two red wardens in each realm. Challenge the ruler in the northern ring. Your map fills in as you explore; read a map stele to ink half a realm, and tap the map to drop up to six beacons. Realms grow fiercer toward their northern ring. Creatures leave parts and champions leave marks for the Hunter\'s bench (Craft at a flame). Helping a traveller to the end of an errand earns a keepsake.','Ride with R. Tap the flame prompt or press E to set your checkpoint. Travel to a discovered flame on the map. Find the gold pillar after death to recover your runes.'],
+    ['Ride the world','Ride (R) to gallop. Keep moving to gather speed. Drink flasks in the saddle, ride past unlit flames and map steles to claim them, and enter wind springs to leap. Light strikes from horseback; Heavy leaps off. Big hits and boss arenas dismount you.','Map → World → Ride there draws a gold trail across borders. Defeating rulers opens new roads. Walk north into an open doorway to enter. On a cleared floor, follow the north stairs to continue or the south stairs to leave.'],
+    ['The six realms','Open Roads from Pause, Map or a flame. Clear both story roads and defeat the two red wardens in each realm. Challenge the ruler in the northern ring. Your map fills in as you explore; read a map stele to ink half a realm, and tap the map to drop up to six beacons. Realms grow fiercer toward their northern ring. Creatures leave parts and champions leave marks for the Hunter\'s bench (Craft at a flame). Helping a traveller to the end of an errand earns a keepsake.','Ride with R. Tap the flame prompt or press E to set your checkpoint. Open the map and tap a lit flame to warp there, or open World and tap a land to see its flames. Find the gold pillar after death to recover your runes.'],
     ['Combat','Move with the stick or WASD. Light (J) and Heavy (K) aim at nearby foes; hold Heavy to charge, or tap Light on stance-broken foes to riposte.','Time Guard (L) to deflect, or tap Heavy after blocking for a Guard Counter. Hold Cast (Q) to cycle attuned spells & tools. Skill (B) uses your class skill, vow or weapon art.'],
     ['Growing stronger','At a flame level up, mix your Wondrous Vial under Flasks, or visit Sanctuary to test builds, pass time to Night, and attune Crown Remembrances.','Forge weapons with Affinities (up to +10 in Journey 2). Open Hero to equip up to five Charms, Battle Vows, Vestments, Spirit Echoes and Rebirth.'],
     ['The long roads','Story roads span several chapters. Follow the dashed route on the map (M). In numbered trials the next target glows gold. Each location remembers its own flames and completed tasks.','Pause and choose Roads (T) to leave or resume a road. Ordinary foes stay down when riding across a border and back. Resting, warping or changing floors revives them.'],
@@ -145,8 +145,10 @@ function map(){
     ?expedition()&&missionLocked()?errands[floorPlan.type][1]:trialLocked()?['Hunt each captain.','Light the beacons in order.','Defeat each marked patrol.','Step onto each page.'][trialType()]:'Follow the north road.'
     :'◆ Warden　☆ Relic　☠ Exile'
   const open=!!atlasRegion()
-  let legend=open?'<b style="color:#ffb35a">♦ Warp</b>　<b style="color:#5fd9ff">Tap land · beacon</b><br>▤ Map stele　<b style="color:#d0242a">✕</b> Scrap mark':'<b style="color:#ffb35a">♦ Tap to warp</b>　♢ Unlit<br>● You　✦ Treasure　♛ Boss'
-  dialog(trip()?trailTitle():realms[zone][0],'<div class="atlas"><canvas id="chart"></canvas><div><strong>'+objective()+'</strong><p>'+help+'</p><p>'+legend+'</p></div></div>',[['Resume',play],...(open?[[ 'World',worldMap ]]:[]),['Roads',()=>routeBoard(map)],...(trip()?[]:[['Fast travel',()=>travel(zone,map)],['Scraps · '+(p.scraps||0),()=>scrapMenu(map),!open]]),['Pause',pause]])
+  const legend=open?'Tap land for a beacon　▤ Stele　<b style="color:#d0242a">✕</b> Scrap':'● You　✦ Treasure　♛ Boss'
+  dialog(trip()?trailTitle():realmTitle(zone),'<div class="atlas"><canvas id="chart"></canvas><div class="mapPanel"><strong>'+objective()+'</strong><div id="flames"></div><p class="warpNote">'+help+'<br>'+legend+'</p></div></div>',[['Resume',play],['Roads',()=>routeBoard(map)],...(open?[['Scraps · '+(p.scraps||0),()=>scrapMenu(map)]]:[]),['Menu',pause]])
+  if(!sanctuaryReturn)flameList($('flames'),zone)
+  if(open)mapTabs(0)
   let c=$('chart');c.width=c.height=450;let m=c.getContext('2d')
   m.scale(1.25,1.25);drawAtlas(m);if(open)drawRoadAtlas(m)
   function mark(a,color,label,n=20){
@@ -163,7 +165,11 @@ function map(){
     let r=c.getBoundingClientRect(),at={x:(e.clientX-r.left)*size/r.width,y:(e.clientY-r.top)*size/r.height}
     let i=fires.map((a,i)=>({i,d:D(a,at)})).filter(f=>known(f.i)||seen(fires[f.i])).sort((a,b)=>a.d-b.d)[0]
     if(i&&i.d<=Math.min(160,21*size/r.width)){
-      if(known(i.i))warp(zone,i.i)
+      if(known(i.i)){
+        // Too few runes: say so on the map instead of closing it.
+        if(!sanctuaryReturn&&!shortOfRunes())warp(zone,i.i)
+        else tone(180,.15)
+      }
       else dialog('Unlit flame','<p>Visit '+fires[i.i].name+' on foot and touch the flame first.</p>',[['Back',map]])
       return
     }
@@ -173,6 +179,7 @@ function map(){
     }
   }
   if(open)markAtlas(mark)
+  fires.forEach((a,i)=>{if(known(i)&&!sanctuaryReturn)mark({x:Math.max(300,Math.min(size-300,a.x)),y:a.y+(a.y>size-160?-125:85)},'#ffe2a8',a.name,13)})
   if(trip()){
     markStairs(mark)
     if(trialLocked())trialSites().forEach((id,j)=>{
@@ -217,17 +224,18 @@ function traceRoute(m){
   while(end>=0){m.lineTo(nodes[end].x/5,nodes[end].y/5);end=parent.get(end)}
   m.lineTo(p.x/5,p.y/5);m.stroke();m.restore()
 }
+const bagPage=8
 function bag(forge=false,tab=0,page){
   if(inCourt())return courtPause()
 prepareHero();prepareSpirits()
-page??=tab===0?Math.floor(p.weapon/4):tab===2?Math.floor(p.spell/4):0
 let type=['weapon','shield','spell'][tab],list=[weapons.map(w=>w[0]),shields,spells][tab]
 let opts=[]
-if(tab!==1){
-  const totalPages=Math.ceil(list.length/4)
-  opts.push(['More · '+(page+1)+'/'+totalPages,()=>bag(forge,tab,(page+1)%totalPages)])
-}
-if(tab===2)opts.push(['Quick slot',()=>quickMenu(()=>bag(forge,2,page))],['Cycle attuned ›',()=>{cycleAttuned();bag(forge,2,Math.floor(p.spell/4))}])
+// Only gear you have found is listed, so there are no pages of locked slots to flip through.
+const found=list.map((_,i)=>i).filter(i=>p.owned[tab].includes(i)),pages=Math.max(1,Math.ceil(found.length/bagPage))
+page??=Math.floor(Math.max(0,found.indexOf(p[type]))/bagPage)
+page=Math.min(page,pages-1)
+if(pages>1)opts.push(['More · '+(page+1)+'/'+pages,()=>bag(forge,tab,(page+1)%pages)])
+if(tab===2)opts.push(['Quick slot',()=>quickMenu(()=>bag(forge,2,page))],['Cycle attuned ›',()=>{cycleAttuned();bag(forge,2)}])
 opts.push(['Back',forge?level:play])
 let chosen=p[type]
 // Only describe the open tab: a weapon number is not a valid spell or shield number.
@@ -236,13 +244,13 @@ if(forge&&tab===0){
   opts.push([forgeButtonLabel(),()=>{if(forgeWeapon()){save();bag(true,0,page)}},!canForge()])
   opts.push(['Affinity · '+affinities[weaponAffinity()][0]+' ›',()=>{cycleAffinity();tone(460);bag(true,0,page)}])
 }
-dialog((forge?'Forge':'Equipment')+' · '+p.runes+' ◆','<div id="items"></div><p>'+info+'</p>',opts)
-list.forEach((n,i)=>{
-if(tab!==1&&Math.floor(i/4)!==page)return
-let b=document.createElement('button'),own=p.owned[tab].includes(i)
+dialog((forge?'Forge':'Equipment')+' · '+p.runes+' ◆','<div id="items"></div><p>'+info+'</p><p class="pauseDetail">Found '+found.length+'/'+list.length+(tab===0?' · Number shows damage':'')+'</p>',opts)
+found.slice(page*bagPage,(page+1)*bagPage).forEach(i=>{
+let b=document.createElement('button'),n=list[i]
 let mark=chosen===i?'✦ ':tab===2&&p.attuned?.includes(i)?'◇ ':''
-b.textContent=mark+(own?n+(tab===0?' +'+p.up[i]:''):'Locked')
-b.disabled=!own;b.onclick=()=>{
+b.textContent=mark+n+(tab===0?(p.up[i]?' +'+p.up[i]:'')+' · '+damage(i):'')
+if(chosen===i)b.classList.add('selected')
+b.onclick=()=>{
   if(tab===2)toggleAttuned(i);else p[type]=i
   if(!tab)p.pending=null;tone(490);save();bag(forge,tab,page)
 }
@@ -257,6 +265,7 @@ function gearTabs(forge,tab){
 function gearArmor(forge){armorMenu(()=>bag(forge,0));gearTabs(forge,2)}
 const warpFee=100
 function warp(i,j){
+if(sanctuaryReturn){say('Leave Sanctuary first');play();return}
 if(duelActive()){say('Defeat the crimson phantom first');play();return}
 if(typeof activeBoss==='function'&&activeBoss()){say('Fog wall seals the arena',1.4);play();return}
 if(!realmRecord(i)?.lit.includes(j)&&!trip()||trip()&&!current().lit.includes(j))return
@@ -264,17 +273,6 @@ if(!trip()){if(p.runes<warpFee){say('Not enough runes ('+warpFee+' ◆)',1.6);pl
 if(zone!==i){zone=i;build()}
 markSeen(i)
 fire=j;current().lastFire=j;if(!trip()){p.homeZone=zone;p.homeFire=j}refill();play();tone(415,.6);say(realms[i][0]+' · '+fires[j].name)
-}
-function travel(i=zone,back=level){
-let r=realmRecord(i)
-let opts=fires.map((a,j)=>[r.lit.includes(j)?'♦ '+a.name:'♢ Undiscovered',()=>warp(i,j),!r.lit.includes(j)])
-dialog('Fast travel · '+realms[i][0],'<p>'+r.lit.length+'/3 flames discovered · Warping rests your hero and resets common foes.</p><div id="routes"></div>',[...opts,['Back',back]])
-realms.forEach(([n],j)=>{
-let b=document.createElement('button')
-if(j>=crownRealms&&!realmRecord(j).lit.length)return
-b.textContent=(j===i?'✦ ':'')+n;b.disabled=!realmRecord(j).lit.length||i===j
-b.onclick=()=>travel(j,back);$('routes').append(b)
-})
 }
 function enter(i){
 prepareCampaign();p.trip=null;zone=i;fire=0;p.homeZone=i;p.homeFire=0;markSeen(i);build();refill();play();say(realms[i][0]+' · '+objective(),3)
@@ -611,10 +609,12 @@ bindPress($('art'),classArt)
 onkeydown=e=>{
 if(e.repeat)return
 if(mode==='menu'&&e.code==='Escape'){
-let back=Array.from($('card').querySelectorAll('button')).find(b=>['Back','Resume','Leave','Cancel','Explore','Continue'].includes(b.textContent))
+let back=Array.from($('card').querySelectorAll('button')).find(b=>['Back','Resume','Leave','Cancel','Close','Explore','Continue'].includes(b.textContent))
 if(back)back.click()
 return
 }
+// The key that opened the map or the gear screen closes it again.
+if(mode==='menu'&&(e.code==='KeyM'&&($('chart')||$('kingdom'))||e.code==='KeyI'&&$('card').firstChild?.textContent.startsWith('Equipment'))){play();return}
 if(mode!=='play')return
 if(['Space','ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()
 if(e.code==='KeyL'&&!keys.KeyL)guardAt=time
@@ -652,6 +652,16 @@ document.addEventListener('click',e=>{
   if(!e.isTrusted||!swallowEl||performance.now()>swallowUntil)return
   e.stopImmediatePropagation();e.preventDefault();swallowEl=null
 },true)
+// Tapping the dark area outside a card steps back. Cards that end in a choice (Leave, Continue)
+// are left alone, so a stray thumb never drops pending level-ups or skips a reward.
+let backdropDown=null
+$('modal').addEventListener('pointerdown',e=>{backdropDown=e.target===$('modal')?e.pointerId:null})
+$('modal').addEventListener('pointerup',e=>{
+  const hit=backdropDown===e.pointerId&&document.elementFromPoint(e.clientX,e.clientY)===$('modal')
+  backdropDown=null
+  if(!hit||mode!=='menu')return
+  Array.from($('card').querySelectorAll('.cardExits button')).find(b=>['Back','Resume','Close'].includes(b.textContent))?.click()
+})
 function burst(a,c){for(let i=0;i<14;i++)fx.push({x:a.x,y:a.y-10,vx:Math.random()*90-45,vy:Math.random()*90-65,c,t:.4})}
 function arcHit(a,b,r,half){return D(a,b)<r&&(half>=Math.PI||Math.cos(a.dir-angle(a,b))>Math.cos(half))&&sight(a,b)}
 function pickup(item,rar){
@@ -741,7 +751,7 @@ if(zone>=crownRealms&&zone<=8){
 if(finished()){chooseEndingDialog(gain);return}
 chime(330)
 say(realms[zone][1]+' slain · '+crowns()+'/6 crowns',3.5)
-doorMessage('+'+(gain+Math.round(lvl()*10))+' runes · +5 ore. '+(zone===2?'Three instruments wake. Check your journal.':'Ride on. Open Map → World to choose a trail.'))
+doorMessage('+'+(gain+Math.round(lvl()*10))+' runes · +5 ore. '+(zone===2?'Three instruments wake. Check your journal.':'Ride on. Open Map → World, tap a land and choose Ride there.'))
 }else if(spoil)loot.push(spoil)
 save()
 }else if(!fromStatus){
@@ -1031,7 +1041,7 @@ function frame(t){
   }catch(error){recoverFrame(error)}
 }
 requestAnimationFrame(frame)
-const release='ashen-vow-wayfarer-1'
+const release='ashen-vow-wayfarer-2'
 function offlineBadge(){
   let status=$('status').textContent
   for(const el of document.querySelectorAll('.offlineBadge')){

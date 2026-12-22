@@ -17,7 +17,7 @@ const altarVerses=[
 const altarBoons=['','Warm blood','Clear song'],altarCurses=['','Tax of bones','Golden teeth']
 function altarState(){
   const r=p.ritual
-  if(!r||!Number.isInteger(r.read)||r.read<0||r.read>63||!Number.isInteger(r.solved)||r.solved<0||r.solved>63||
+  if(!r||!Number.isInteger(r.read)||r.read<0||r.read>1023||!Number.isInteger(r.solved)||r.solved<0||r.solved>1023||
     ![0,1,2].includes(r.boon)||![0,1,2].includes(r.curse)||!Number.isFinite(r.left)||r.left<0||r.left>150){
     p.ritual={read:0,solved:0,boon:0,left:0,curse:0}
   }
@@ -30,14 +30,15 @@ function altarStatus(r){
 }
 function ritualJournal(){
   const r=altarState(),opts=[]
-  altarVerses.forEach(([verse,,reply],i)=>{
+  realms.forEach((_,i)=>{
+    const [verse,,reply]=altarVerses[tz(i)]
     if(r.read&(1<<i)){
       const done=r.solved&(1<<i)
       opts.push([realms[i][0]+(done?' ✓':''),()=>dialog(realms[i][0],
         '<p><i>'+verse+'</i></p>'+(done?'<p>'+reply+'</p>':''),[['Back',ritualJournal]])])
     }
   })
-  dialog('Carved verses · '+opts.length+'/6',altarStatus(r)+'<p>Old altars lie beneath the map steles. Read a verse there, then answer it in that realm. Return to any altar to change or lift a curse.</p>',[...opts,['Back',journal]])
+  dialog('Carved verses · '+opts.length,altarStatus(r)+'<p>Old altars lie beneath the map steles. Read a verse there, then answer it in that realm. Return to any altar to change or lift a curse.</p>',[...opts,['Back',journal]])
 }
 function ritualMenu(){
   if(trip()||sanctuaryReturn||!steles.some(s=>D(p,s)<30))return

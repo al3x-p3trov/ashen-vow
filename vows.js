@@ -137,7 +137,7 @@ function armorMitigation(){
 function activeSkillName(){
   if(!p||p.role===undefined)return 'Class'
   if(p.weaponArt)return weaponArtName()
-  return p.vow?battleVows[p.vow][0]:arts[p.role][0]
+  return p.vow?battleVows[p.vow][0]:arts[p.role??0][0]
 }
 
 function runBattleVow(){
@@ -218,7 +218,7 @@ function vowsMenu(back=heroSheet,page=0){
   prepareVows()
   const pages=Math.ceil(battleVows.length/4)
   const cur=battleVows[p.vow||0]
-  const labelText=p.weaponArt?activeSkillName():p.vow===0?arts[p.role][0]+' · '+arts[p.role][1]:cur[0]+' · '+cur[1]
+  const labelText=p.weaponArt?activeSkillName():p.vow===0?arts[p.role??0][0]+' · '+arts[p.role??0][1]:cur[0]+' · '+cur[1]
   dialog('Battle vows · Skill (B)','<p><b>'+labelText+'</b></p><div id="trinkets"></div>',[
     ['Weapon art',()=>artsMenu(()=>vowsMenu(back,page))],['‹',()=>vowsMenu(back,(page+pages-1)%pages)],['Page '+(page+1)+'/'+pages+' ›',()=>vowsMenu(back,(page+1)%pages)],['Back',back]])
   battleVows.forEach(([name,desc,req],id)=>{
@@ -280,7 +280,7 @@ function rebirthMenu(back=heroSheet){
   prepareVows()
   const levels=spentLevels(),refund=refundedRunes()
   dialog('Rebirth · Silver tears: '+p.tears,
-    '<p>Reset your spent attributes back to your '+callings[p.role][0]+' base stats and reclaim <b>'+refund+' runes</b> to reallocate at any flame.</p>'+
+    '<p>Reset your spent attributes back to your '+callings[p.role??0][0]+' base stats and reclaim <b>'+refund+' runes</b> to reallocate at any flame.</p>'+
     '<p>'+(levels?levels+' levels invested · Weapons, forge ranks and charms stay intact.':'No extra levels invested yet.')+'</p>',[
     ['Rebirth · 1 Silver tear',()=>{
       if(p.tears<1||levels<1)return

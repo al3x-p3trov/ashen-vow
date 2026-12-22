@@ -217,7 +217,7 @@ const trackKey=(i,d,z=zone)=>z+'-'+i+'-'+d
 function storyBoss(){
   const c=chapter(),school=schools[c[4]],R=seed(pathSeed()+1069)
   let moves=school.slice(1),form=(zone+chapterNo()+trip().i*3)%6
-  if(chapterNo()===volumes(trip().i)-1)form=zone
+  if(chapterNo()===volumes(trip().i)-1)form=tz()
   if(chapterNo()>0)moves.splice(2,0,moves.splice(Math.floor(R()*2),1)[0])
   // The keeper gains one more move for its last phase.
   const extra=['nova','orbit','rain','sweep'].find(m=>!moves.includes(m))
@@ -234,7 +234,8 @@ function migrateBooks(){
     for(let z=0;z<6;z++)for(let i=0;i<2;i++)if(p.trails[trackKey(i,2,z)]?.won)p.honours.push(2*z+i)
     p.books=1
   }
-  p.readings??=[];p.seconds??=0;p.deaths??=0;p.defeated??=0;p.allies??=[]
+  // Outer castles share their theme realm's recordings; older saves could hold out-of-range ids.
+  p.readings=[...new Set((p.readings||[]).map(id=>readingId(Math.floor(id/12),0,id%12)))];p.seconds??=0;p.deaths??=0;p.defeated??=0;p.allies??=[]
   p.honours??=[];p.footsteps??=[];p.survivors??=[]
   migrateCastles()
 }
@@ -285,9 +286,9 @@ function roadChapters(i,back,tab=0){
     b.onclick=()=>markSite(i,()=>roadChapters(i,back,tab));$('stages').append(b)
   })
 }
-function readingId(z,i,c){return z*12+i*6+c}
+function readingId(z,i,c){return tz(z)*12+i*6+c}
 function recordedPage(id){
-  const z=Math.floor(id/12),i=Math.floor(id%12/6),c=id%6,entry=chronicle[z][i][c]
+  const z=tz(Math.floor(id/12)),i=Math.floor(id%12/6),c=id%6,entry=chronicle[z][i][c]
   return [entry[2],entry[6],roadNames[z][i]+' · '+realms[z][0]]
 }
 function duration(n){

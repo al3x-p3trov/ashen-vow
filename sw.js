@@ -1,4 +1,4 @@
-const version='ashen-vow-wayfarer-2',base=self.registration.scope,cacheName=base+version
+const version='ashen-vow-wayfarer-3',base=self.registration.scope,cacheName=base+version
 const assets=['./','index.html','interface.css','game.js','sound.js','combat.js','vows.js','spirits.js','sanctuary.js','atlas.js','vigil.js','wilds.js','stream.js','passes.js','biomes.js','castles.js','skins.js','goods.js','traders.js','lore.js','encounters.js','chronicle.js','expeditions.js','travellers.js','saves.js','isles.js','campaign.js','world.js','overworld.js','scenery.js','roads.js','art.js','manifest.json','icon.png','icon512.png','saddle.js','navigation.js','controls_editor.js','smithing.js','lore_items.js','tome.js','secret_world.js','dusk.js','invaders.js','duel.js','onboarding.js','travel_map.js','critters.js','scarabs.js','consumables.js','mesas.js','mesas_play.js','secrets2.js','advisors.js','arsenal.js','continent.js','farms.js','endgame.js','gear.js','ritual.js','field.js','charms.js','living.js','builds.js']
 self.addEventListener('install',e=>e.waitUntil((async()=>{
 const cache=await caches.open(cacheName)

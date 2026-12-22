@@ -247,7 +247,7 @@ function islandEntry(back){
 }
 function islandRival(){
   const hidden=trip().i===9
-  return {name:hidden?'The Seventh Voice':isleLords[tz()],trait:hidden?'Tempest':['Ruin','Hollow','Vengeful','Frost','Bloodbound','Tempest'][zone],
+  return {name:hidden?'The Seventh Voice':isleLords[tz()],trait:hidden?'Tempest':['Ruin','Hollow','Vengeful','Frost','Bloodbound','Tempest'][tz()],
     form:hidden?5:(zone+3)%6,moves:hidden?['orbit','blink','rain','rush']:[
       ['rush','nova','fan','lance'],['rain','orbit','blink','fan'],['rush','sweep','lance','rush'],
       ['blink','rain','lance','orbit'],['lance','nova','sweep','fan'],['orbit','fan','blink','nova']][tz()]}

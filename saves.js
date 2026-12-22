@@ -55,7 +55,7 @@ function validateJourney(s){
   if(h.titleId!==undefined)check(h.titleId===-1||integer(h.titleId,honors.length-1))
   if(h.ritual!==undefined){
     const r=h.ritual
-    check(r&&integer(r.read,63)&&integer(r.solved,63)&&integer(r.boon,2)&&integer(r.curse,2)&&Number.isFinite(r.left)&&r.left>=0&&r.left<=150)
+    check(r&&integer(r.read,1023)&&integer(r.solved,1023)&&integer(r.boon,2)&&integer(r.curse,2)&&Number.isFinite(r.left)&&r.left>=0&&r.left<=150)
   }
   if(h.builds!==undefined)check(h.builds&&['notes','rooms','boxes'].every(k=>integer(h.builds[k],63)))
   if(h.stock!==undefined){
@@ -76,7 +76,7 @@ function validateJourney(s){
     check(integer(h.role,7)&&integer(h.dye,5)&&integer(h.helm,2)&&typeof h.name==='string'&&h.name.length<=18)
   }
   if(h.books!==undefined){
-    check(h.books===1&&list(h.honours,11)&&list(h.readings,71)&&h.readings.every(i=>chronicle[Math.floor(i/12)][Math.floor(i%12/6)][i%6]))
+    check(h.books===1&&list(h.honours,11)&&list(h.readings,119)&&h.readings.every(i=>chronicle[tz(Math.floor(i/12))][Math.floor(i%12/6)][i%6]))
     check(list(h.allies,17)&&Number.isFinite(h.seconds)&&h.seconds>=0&&integer(h.defeated)&&integer(h.deaths))
   }
   if(h.trails!==undefined){
@@ -155,7 +155,7 @@ function validateJourney(s){
     check(a.kind==='boss'||Object.hasOwn(enemyBook,a.kind))
     check(['patrol','chase','wind','recover'].includes(a.state))
     if(a.boss)check(integer(a.phase,4)&&a.phase>=1)
-    if(a.rival)check(h.trip&&a.boss&&integer(a.rival.form,5)&&typeof a.rival.name==='string'&&
+    if(a.rival)check(h.trip&&a.boss&&integer(a.rival.form,realms.length-1)&&typeof a.rival.name==='string'&&
       Array.isArray(a.rival.moves)&&a.rival.moves.length>=4&&a.rival.moves.length<=6&&a.rival.moves.every(m=>typeof m==='string'&&Object.hasOwn(moveBook,m)))
     if(a.state==='wind')check(numbers(a,'range half wind')&&a.range>0&&a.wind>0&&Object.hasOwn(moveBook,a.type))
   }
@@ -167,7 +167,7 @@ function validateJourney(s){
 
 function saveSummary(s){
   const h=s.p
-  const place=h.trip?roadNames[s.zone][h.trip.i]+' · Depth '+(h.trip.d+1):realms[s.zone][0]
+  const place=h.trip?roadNames[tz(s.zone)][h.trip.i]+' · Depth '+(h.trip.d+1):realms[s.zone][0]
   return (h.role===undefined?'':callings[h.role][0]+' · ')+place+' · Level '+(1+h.v+h.e+h.s+h.m+(h.dx||0)+(h.in||0)+(h.fa||0)+(h.ar||0)-(h.base?h.base.reduce((a,b)=>a+b,0)-5:0))+' · '+h.runes+' runes · '+h.regions.filter(r=>r.won).length+'/6 crowns'
 }
 

@@ -172,7 +172,7 @@ for(let i=0;i<14;i++){let t=(time*24+i*7)%28;rect(x+Math.sin(i*37+t*.2)*6,y-9-t,
 }
 function knight(a,hero){
   if(a.invader)return drawInvader(a)
-let costume=a.preview?draft:p,form=a.rival?.form??zone,b=a.boss,s=b?2.1:a.big?1.32:1
+let costume=a.preview?draft:p,form=tz(a.rival?.form??zone),b=a.boss,s=b?2.1:a.big?1.32:1
 if(hero&&!a.preview&&p.riding)mount(a)
 ctx.save();ctx.translate(Math.round(a.x),Math.round(a.y)-(hero&&!a.preview&&p.riding?saddleLift():0))
 if(!hero||!p?.riding||a.preview)shadow(0,0,11*s)

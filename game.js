@@ -430,6 +430,8 @@ function firstHint(key,text){
 function nearby(){return fires.findIndex(a=>D(p,a)<=54)}
 function interaction(){
   if(typeof sanctuaryReturn!=='undefined'&&sanctuaryReturn)return worldInteraction()
+  // Nothing can be used until a phantom duel ends, so no button is offered.
+  if(duelActive())return
   if(offering())return {x:220,y:148,prompt:'Offer'}
   if(byDoor())return {x:220,y:467,prompt:'◊ Listen'}
   let who=nearbyTraveller()
@@ -447,7 +449,7 @@ function refreshPrompt(){
   if(o&&b.textContent!==o.prompt)b.textContent=o.prompt
 }
 function rest(){
-if(duelActive()){say('Crimson duel');return}
+if(duelActive()){say('Defeat the crimson phantom first');return}
 if(mode==='play'&&typeof sanctuaryReturn!=='undefined'&&sanctuaryReturn){let wi=worldInteraction();if(wi)wi.act();return}
 if(mode==='play'&&offering()){placeChorus();return}
 if(mode==='play'&&byDoor()){unseal();return}
@@ -1041,7 +1043,7 @@ function frame(t){
   }catch(error){recoverFrame(error)}
 }
 requestAnimationFrame(frame)
-const release='ashen-vow-wayfarer-2'
+const release='ashen-vow-wayfarer-3'
 function offlineBadge(){
   let status=$('status').textContent
   for(const el of document.querySelectorAll('.offlineBadge')){
